@@ -26,11 +26,8 @@ impl TurnGame for Board {
     const STATE: AppState = AppState::ConnectFour;
     const TITLE: &'static str = "Connect Four";
     const WIN_SCALE: f32 = WIN_SCALE;
-    const FEATURES: &'static [(&'static str, &'static str)] = &[
-        ("threat_created", "Threat creation rate"),
-        ("blocked_immediate_threat", "Threat blocking rate"),
-        ("centre_column", "Centre-column preference"),
-    ];
+    const FEATURES: &'static [(&'static str, &'static str)] =
+        &[("threat_created", "Threat creation rate"), ("blocked_immediate_threat", "Threat blocking rate"), ("centre_column", "Centre-column preference")];
     const MISTAKE_PREFIXES: &'static [&'static str] = &["Missed", "Left", "Opened"];
     const SELFTEST_DEPTH: u32 = 3;
     const SELFTEST_MOVES: usize = 42;
@@ -56,51 +53,41 @@ impl TurnGame for Board {
     }
     fn spawn_board(commands: &mut Commands, parent: Entity) {
         let row = commands.spawn((Node { column_gap: px(4), ..default() }, ChildOf(parent))).id();
-    for col in 0..WIDTH as u8 {
-        let column = commands
-            .spawn((
-                Button,
-                Hovered::default(),
-                UiAction::DropColumn(col),
-                ColumnButton(col),
-                Node {
-                    flex_direction: FlexDirection::ColumnReverse,
-                    align_items: AlignItems::Center,
-                    row_gap: px(10),
-                    padding: UiRect::all(px(6)),
-                    border_radius: BorderRadius::MAX,
-                    ..default()
-                },
-                BackgroundColor(Color::NONE),
-                ChildOf(row),
-            ))
-            .id();
-        for row in 0..HEIGHT as u8 {
+        for col in 0..WIDTH as u8 {
+            let column = commands
+                .spawn((
+                    Button,
+                    Hovered::default(),
+                    UiAction::DropColumn(col),
+                    ColumnButton(col),
+                    Node {
+                        flex_direction: FlexDirection::ColumnReverse,
+                        align_items: AlignItems::Center,
+                        row_gap: px(10),
+                        padding: UiRect::all(px(6)),
+                        border_radius: BorderRadius::MAX,
+                        ..default()
+                    },
+                    BackgroundColor(Color::NONE),
+                    ChildOf(row),
+                ))
+                .id();
+            for row in 0..HEIGHT as u8 {
+                commands.spawn((
+                    Disc { col, row },
+                    Pickable::IGNORE,
+                    Node { width: px(50), height: px(50), border: UiRect::all(px(3)), border_radius: BorderRadius::MAX, ..default() },
+                    BackgroundColor(HOLE),
+                    BorderColor::all(Color::NONE),
+                    ChildOf(column),
+                ));
+            }
             commands.spawn((
-                Disc { col, row },
-                Pickable::IGNORE,
-                Node {
-                    width: px(50),
-                    height: px(50),
-                    border: UiRect::all(px(3)),
-                    border_radius: BorderRadius::MAX,
-                    ..default()
-                },
-                BackgroundColor(HOLE),
-                BorderColor::all(Color::NONE),
+                Node { height: px(22), align_items: AlignItems::Center, ..default() },
                 ChildOf(column),
+                children![(mono("", 11.0, MUTED), ColumnEval(col))],
             ));
         }
-        commands.spawn((
-            Node {
-                height: px(22),
-                align_items: AlignItems::Center,
-                ..default()
-            },
-            ChildOf(column),
-            children![(mono("", 11.0, MUTED), ColumnEval(col))],
-        ));
-    }
     }
     fn short_label(_before: &Self, m: u8) -> String {
         format!("C{}", m + 1)
@@ -140,15 +127,7 @@ fn update_board(
 ) {
     let shown = *m.shown();
     let last = m.last_move();
-    let last_cell = last.map(|c| {
-        (
-            c,
-            (0..HEIGHT as u8)
-                .rev()
-                .find(|&r| shown.cell(c, r).is_some())
-                .unwrap_or(0),
-        )
-    });
+    let last_cell = last.map(|c| (c, (0..HEIGHT as u8).rev().find(|&r| shown.cell(c, r).is_some()).unwrap_or(0)));
     let line = shown.winning_line();
     let show_threats = !(m.view.is_none() && m.hide_live(&settings));
     let (mover_threats, other_threats) = shown.threats();
@@ -188,11 +167,7 @@ fn update_board(
 
     let cands = board_candidates(&m, &settings);
     for (ce, mut t, mut color) in &mut evals {
-        let found = cands.and_then(|cs| {
-            cs.iter()
-                .position(|c| c.action_id == ce.0 as u32)
-                .map(|r| (r, &cs[r]))
-        });
+        let found = cands.and_then(|cs| cs.iter().position(|c| c.action_id == ce.0 as u32).map(|r| (r, &cs[r])));
         match found {
             Some((rank, c)) => {
                 t.0 = c.evaluation.label();
@@ -261,12 +236,7 @@ fn drop_sounds(sfx: &crate::sound::Sfx, col: u8, height: f32, motion: &crate::an
     }
 }
 
-fn animate_drop(
-    mut commands: Commands,
-    time: Res<Time>,
-    motion: Res<crate::anim::Motion>,
-    mut q: Query<(Entity, &mut Dropping, &mut UiTransform)>,
-) {
+fn animate_drop(mut commands: Commands, time: Res<Time>, motion: Res<crate::anim::Motion>, mut q: Query<(Entity, &mut Dropping, &mut UiTransform)>) {
     for (e, mut d, mut tf) in &mut q {
         d.elapsed += time.delta_secs();
         let y = if motion.reduced { 0.0 } else { crate::anim::drop_offset(d.elapsed, d.height, motion.speed) };

@@ -84,55 +84,26 @@ pub mod icons {
 
 /// Sans (Adwaita) becomes the default font; icons and mono get fixed handles.
 pub fn load_fonts(mut fonts: ResMut<Assets<Font>>) {
-    let sans =
-        Font::from_bytes(include_bytes!("../../../assets/fonts/AdwaitaSans-Regular.ttf").to_vec());
-    fonts
-        .insert(AssetId::default(), sans)
-        .expect("default font slot");
+    let sans = Font::from_bytes(include_bytes!("../../../assets/fonts/AdwaitaSans-Regular.ttf").to_vec());
+    fonts.insert(AssetId::default(), sans).expect("default font slot");
     let icons = Font::from_bytes(include_bytes!("../../../assets/fonts/icons.ttf").to_vec());
     fonts.insert(&ICON_FONT, icons).expect("icon font slot");
     let chess = Font::from_bytes(include_bytes!("../../../assets/fonts/NotoSansSymbols2-Regular.ttf").to_vec());
     fonts.insert(&CHESS_FONT, chess).expect("chess font slot");
-    fonts
-        .insert(
-            &MONO_FONT,
-            Font::from_bytes(bevy::text::DEFAULT_FONT_DATA.to_vec()),
-        )
-        .expect("mono font slot");
+    fonts.insert(&MONO_FONT, Font::from_bytes(bevy::text::DEFAULT_FONT_DATA.to_vec())).expect("mono font slot");
 }
 
 pub fn text(s: impl Into<String>, size: f32, color: Color) -> impl Bundle {
-    (
-        Text::new(s),
-        TextFont::from_font_size(size),
-        TextColor(color),
-        Pickable::IGNORE,
-    )
+    (Text::new(s), TextFont::from_font_size(size), TextColor(color), Pickable::IGNORE)
 }
 
 pub fn strong(s: impl Into<String>, size: f32, color: Color) -> impl Bundle {
-    (
-        Text::new(s),
-        TextFont {
-            weight: FontWeight::SEMIBOLD,
-            ..TextFont::from_font_size(size)
-        },
-        TextColor(color),
-        Pickable::IGNORE,
-    )
+    (Text::new(s), TextFont { weight: FontWeight::SEMIBOLD, ..TextFont::from_font_size(size) }, TextColor(color), Pickable::IGNORE)
 }
 
 /// Uppercase monospace label, the widget-caption look.
 pub fn mono(s: impl Into<String>, size: f32, color: Color) -> impl Bundle {
-    (
-        Text::new(s.into().to_uppercase()),
-        TextFont {
-            font: MONO_FONT.into(),
-            ..TextFont::from_font_size(size)
-        },
-        TextColor(color),
-        Pickable::IGNORE,
-    )
+    (Text::new(s.into().to_uppercase()), TextFont { font: MONO_FONT.into(), ..TextFont::from_font_size(size) }, TextColor(color), Pickable::IGNORE)
 }
 
 /// Monospace text with its case kept (move notation such as "Nxe5" is case-sensitive).
@@ -142,30 +113,11 @@ pub fn mono_cased(s: impl Into<String>, size: f32, color: Color) -> impl Bundle 
 
 /// "GOOD MORNING" → "G O O D   M O R N I N G" (Bevy text has no letter-spacing).
 pub fn spaced(s: &str) -> String {
-    s.to_uppercase()
-        .chars()
-        .map(|c| {
-            if c == ' ' {
-                "  ".to_string()
-            } else {
-                format!("{c} ")
-            }
-        })
-        .collect::<String>()
-        .trim_end()
-        .into()
+    s.to_uppercase().chars().map(|c| if c == ' ' { "  ".to_string() } else { format!("{c} ") }).collect::<String>().trim_end().into()
 }
 
 pub fn icon(c: char, size: f32, color: Color) -> impl Bundle {
-    (
-        Text::new(c.to_string()),
-        TextFont {
-            font: ICON_FONT.into(),
-            ..TextFont::from_font_size(size)
-        },
-        TextColor(color),
-        Pickable::IGNORE,
-    )
+    (Text::new(c.to_string()), TextFont { font: ICON_FONT.into(), ..TextFont::from_font_size(size) }, TextColor(color), Pickable::IGNORE)
 }
 
 /// Any string in Noto Sans Symbols 2 (card suits).
@@ -175,12 +127,7 @@ pub fn chess_glyph_str(s: String, size: f32, color: Color) -> impl Bundle {
 
 /// Chess piece glyph (Noto Sans Symbols 2).
 pub fn chess_glyph(c: char, size: f32, color: Color) -> impl Bundle {
-    (
-        Text::new(c.to_string()),
-        TextFont { font: CHESS_FONT.into(), ..TextFont::from_font_size(size) },
-        TextColor(color),
-        Pickable::IGNORE,
-    )
+    (Text::new(c.to_string()), TextFont { font: CHESS_FONT.into(), ..TextFont::from_font_size(size) }, TextColor(color), Pickable::IGNORE)
 }
 
 // ---------------------------------------------------------------- dot matrix
@@ -217,15 +164,7 @@ fn glyph(c: char) -> [u8; 7] {
 
 /// Spawn `s` as round dots (unknown characters become blanks).
 pub fn spawn_dots(commands: &mut Commands, parent: Entity, s: &str, dot: f32, color: Color) {
-    let line = commands
-        .spawn((
-            Node {
-                column_gap: px(dot * 1.6),
-                ..default()
-            },
-            ChildOf(parent),
-        ))
-        .id();
+    let line = commands.spawn((Node { column_gap: px(dot * 1.6), ..default() }, ChildOf(parent))).id();
     for c in s.chars() {
         let g = commands
             .spawn((
@@ -243,12 +182,7 @@ pub fn spawn_dots(commands: &mut Commands, parent: Entity, s: &str, dot: f32, co
             for bit in (0..5).rev() {
                 let on = row >> bit & 1 == 1;
                 commands.spawn((
-                    Node {
-                        width: px(dot),
-                        height: px(dot),
-                        border_radius: BorderRadius::MAX,
-                        ..default()
-                    },
+                    Node { width: px(dot), height: px(dot), border_radius: BorderRadius::MAX, ..default() },
                     BackgroundColor(if on { color } else { Color::NONE }),
                     ChildOf(g),
                 ));
@@ -362,13 +296,7 @@ pub struct Toggle;
 
 pub fn toggle(action: UiAction, glyph: char) -> impl Bundle {
     (
-        Node {
-            flex_direction: FlexDirection::Column,
-            align_items: AlignItems::Center,
-            row_gap: px(6),
-            width: px(76),
-            ..default()
-        },
+        Node { flex_direction: FlexDirection::Column, align_items: AlignItems::Center, row_gap: px(6), width: px(76), ..default() },
         children![
             (
                 Button,
@@ -404,13 +332,7 @@ pub fn paint_toggle(bg: &mut BackgroundColor, icon_color: &mut TextColor, on: bo
 /// Plain black rounded card.
 pub fn card() -> impl Bundle {
     (
-        Node {
-            flex_direction: FlexDirection::Column,
-            padding: UiRect::all(px(20)),
-            row_gap: px(12),
-            border_radius: BorderRadius::all(px(26)),
-            ..default()
-        },
+        Node { flex_direction: FlexDirection::Column, padding: UiRect::all(px(20)), row_gap: px(12), border_radius: BorderRadius::all(px(26)), ..default() },
         BackgroundColor(CARD),
     )
 }
@@ -418,49 +340,19 @@ pub fn card() -> impl Bundle {
 /// Card caption on the left, a slot (rewritten by the screen) on the right.
 pub fn card_header(title: &str, slot_marker: impl Component) -> impl Bundle {
     (
-        Node {
-            justify_content: JustifyContent::SpaceBetween,
-            align_items: AlignItems::Center,
-            ..default()
-        },
-        children![
-            mono(title.to_string(), 13.0, MUTED),
-            (
-                Node {
-                    align_items: AlignItems::Center,
-                    column_gap: px(6),
-                    ..default()
-                },
-                slot_marker
-            )
-        ],
+        Node { justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::Center, ..default() },
+        children![mono(title.to_string(), 13.0, MUTED), (Node { align_items: AlignItems::Center, column_gap: px(6), ..default() }, slot_marker)],
     )
 }
 
 /// Small text tag (e.g. a move class), filled black or light.
 pub fn tag(label: impl Into<String>, color: Color) -> impl Bundle {
-    (
-        Node {
-            padding: UiRect::axes(px(9), px(3)),
-            border_radius: BorderRadius::MAX,
-            ..default()
-        },
-        BackgroundColor(INSET),
-        children![mono(label, 11.0, color)],
-    )
+    (Node { padding: UiRect::axes(px(9), px(3)), border_radius: BorderRadius::MAX, ..default() }, BackgroundColor(INSET), children![mono(label, 11.0, color)])
 }
 
 /// Red status dot.
 pub fn red_dot() -> impl Bundle {
-    (
-        Node {
-            width: px(8),
-            height: px(8),
-            border_radius: BorderRadius::MAX,
-            ..default()
-        },
-        BackgroundColor(RED),
-    )
+    (Node { width: px(8), height: px(8), border_radius: BorderRadius::MAX, ..default() }, BackgroundColor(RED))
 }
 
 /// Dotted rule, as in the reference cards.
@@ -523,15 +415,7 @@ pub fn spawn_dock(commands: &mut Commands, parent: Entity, active: AppState) {
             children![icon(glyph, 24.0, if on { INK } else { TEXT })],
         ));
     }
-    commands.spawn((
-        Button,
-        Hovered::default(),
-        UiAction::Quit,
-        round(),
-        BackgroundColor(CARD),
-        ChildOf(dock),
-        children![icon(icons::EXIT, 22.0, TEXT)],
-    ));
+    commands.spawn((Button, Hovered::default(), UiAction::Quit, round(), BackgroundColor(CARD), ChildOf(dock), children![icon(icons::EXIT, 22.0, TEXT)]));
 }
 
 /// Hover feedback for black pills and icon buttons: a short colour transition.
@@ -582,21 +466,9 @@ pub fn scroll_area() -> impl Bundle {
     )
 }
 
-pub fn wheel_scroll(
-    mut wheel: MessageReader<bevy::input::mouse::MouseWheel>,
-    mut areas: Query<(&Hovered, &mut ScrollPosition), With<ScrollArea>>,
-) {
+pub fn wheel_scroll(mut wheel: MessageReader<bevy::input::mouse::MouseWheel>, mut areas: Query<(&Hovered, &mut ScrollPosition), With<ScrollArea>>) {
     use bevy::input::mouse::MouseScrollUnit;
-    let dy: f32 = wheel
-        .read()
-        .map(|w| {
-            if w.unit == MouseScrollUnit::Line {
-                w.y * 40.0
-            } else {
-                w.y
-            }
-        })
-        .sum();
+    let dy: f32 = wheel.read().map(|w| if w.unit == MouseScrollUnit::Line { w.y * 40.0 } else { w.y }).sum();
     if dy == 0.0 {
         return;
     }

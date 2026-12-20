@@ -123,10 +123,7 @@ impl Table {
     pub fn new() -> Self {
         let mut t = Table {
             puck: Body::default(),
-            paddles: [
-                Body { pos: v2(-HALF_W + 90.0, 0.0), vel: V2::default() },
-                Body { pos: v2(HALF_W - 90.0, 0.0), vel: V2::default() },
-            ],
+            paddles: [Body { pos: v2(-HALF_W + 90.0, 0.0), vel: V2::default() }, Body { pos: v2(HALF_W - 90.0, 0.0), vel: V2::default() }],
             score: [0, 0],
             time: 0.0,
         };
@@ -258,7 +255,12 @@ fn time_of_impact(rel: V2, vel: V2, r: f32, max_t: f32) -> Option<f32> {
 /// Puck-only forward simulation (walls and friction, no paddles), sampled every `every`
 /// steps. Stops at a goal mouth. Used for AI planning and trajectory display.
 pub fn predict(puck: Body, horizon: f32, every: usize) -> Vec<V2> {
-    let mut t = Table { puck, paddles: [Body { pos: v2(-1e6, 0.0), ..Default::default() }, Body { pos: v2(1e6, 0.0), ..Default::default() }], score: [0, 0], time: 0.0 };
+    let mut t = Table {
+        puck,
+        paddles: [Body { pos: v2(-1e6, 0.0), ..Default::default() }, Body { pos: v2(1e6, 0.0), ..Default::default() }],
+        score: [0, 0],
+        time: 0.0,
+    };
     let mut out = vec![puck.pos];
     let mut events = Vec::new();
     let steps = (horizon / STEP) as usize;

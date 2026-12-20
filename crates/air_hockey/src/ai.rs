@@ -77,7 +77,15 @@ impl Brain {
             seat,
             params,
             seen: VecDeque::new(),
-            plan: Plan { mode: Mode::Defend, target: v2(goal_x(seat) * 0.82, 0.0), path: Vec::new(), intercept: None, reach_margin: None, aim: None, reason: "Waiting".into() },
+            plan: Plan {
+                mode: Mode::Defend,
+                target: v2(goal_x(seat) * 0.82, 0.0),
+                path: Vec::new(),
+                intercept: None,
+                reach_margin: None,
+                aim: None,
+                reason: "Waiting".into(),
+            },
             next_plan: 0.0,
             rng: seed | 1,
             strike_aim: None,
@@ -142,7 +150,11 @@ impl Brain {
                 intercept: None,
                 reach_margin: None,
                 aim: Some(aim),
-                reason: if lined_up { "Puck is slow in my half: driving through it toward the goal".into() } else { "Puck is slow in my half: moving behind it to line up a shot".into() },
+                reason: if lined_up {
+                    "Puck is slow in my half: driving through it toward the goal".into()
+                } else {
+                    "Puck is slow in my half: moving behind it to line up a shot".into()
+                },
             };
         }
         self.strike_aim = None;
@@ -186,7 +198,15 @@ impl Brain {
                 reason: "No reachable point on the puck's path: blocking in front of goal".into(),
             };
         }
-        Plan { mode: Mode::Defend, target: home, path, intercept: None, reach_margin: None, aim: None, reason: "Puck is moving away: returning to a guarding position".into() }
+        Plan {
+            mode: Mode::Defend,
+            target: home,
+            path,
+            intercept: None,
+            reach_margin: None,
+            aim: None,
+            reason: "Puck is moving away: returning to a guarding position".into(),
+        }
     }
 }
 

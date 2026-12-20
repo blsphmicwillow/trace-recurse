@@ -65,7 +65,16 @@ fn stable(p: u64) -> u64 {
     let mut s = p & CORNERS;
     for _ in 0..7 {
         for d in DIRS {
-            s |= shift(s, d) & p & EDGES & (if d.0.abs() == 1 { 0xff00_0000_0000_00ff } else if d.0.abs() == 8 { 0x8181_8181_8181_8181 } else { 0 });
+            s |= shift(s, d)
+                & p
+                & EDGES
+                & (if d.0.abs() == 1 {
+                    0xff00_0000_0000_00ff
+                } else if d.0.abs() == 8 {
+                    0x8181_8181_8181_8181
+                } else {
+                    0
+                });
         }
     }
     s
@@ -222,7 +231,9 @@ impl SearchGame for Board {
         m as u32
     }
     fn move_label(&self, m: u8) -> String {
-        if m == PASS { return "Pass".into() }
+        if m == PASS {
+            return "Pass".into();
+        }
         format!("{} +{}", square_name(m), self.flips(m).count_ones())
     }
     fn remaining_plies(&self) -> u32 {

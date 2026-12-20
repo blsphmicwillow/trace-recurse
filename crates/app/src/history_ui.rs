@@ -68,19 +68,9 @@ pub fn history_panel() -> impl Bundle {
         card(),
         children![
             (
-                Node {
-                    column_gap: px(6),
-                    align_items: AlignItems::Center,
-                    ..default()
-                },
+                Node { column_gap: px(6), align_items: AlignItems::Center, ..default() },
                 children![
-                    (
-                        mono("Move history", 13.0, MUTED),
-                        Node {
-                            flex_grow: 1.0,
-                            ..default()
-                        }
-                    ),
+                    (mono("Move history", 13.0, MUTED), Node { flex_grow: 1.0, ..default() }),
                     icon_button(UiAction::HistoryNav(Nav::First), icons::FIRST),
                     icon_button(UiAction::HistoryNav(Nav::Prev), icons::PREV),
                     icon_button(UiAction::HistoryNav(Nav::Next), icons::NEXT),
@@ -95,13 +85,7 @@ pub fn history_panel() -> impl Bundle {
 const GRAPH_H: f32 = 52.0;
 
 /// Rebuild the widget's contents. Call only when the history or selection changed.
-pub fn rebuild(
-    commands: &mut Commands,
-    root: Entity,
-    entries: &[HistoryEntry],
-    selected: Option<usize>,
-    human_first: bool,
-) {
+pub fn rebuild(commands: &mut Commands, root: Entity, entries: &[HistoryEntry], selected: Option<usize>, human_first: bool) {
     commands.entity(root).despawn_children();
     if entries.is_empty() {
         commands.spawn((text("No moves yet.", 13.0, MUTED), ChildOf(root)));
@@ -126,14 +110,7 @@ pub fn rebuild(
         ))
         .id();
     commands.spawn((
-        Node {
-            position_type: PositionType::Absolute,
-            left: px(0),
-            right: px(0),
-            top: px(GRAPH_H / 2.0),
-            height: px(1),
-            ..default()
-        },
+        Node { position_type: PositionType::Absolute, left: px(0), right: px(0), top: px(GRAPH_H / 2.0), height: px(1), ..default() },
         BackgroundColor(MUTED.with_alpha(0.3)),
         ChildOf(graph),
     ));
@@ -167,17 +144,7 @@ pub fn rebuild(
     }
 
     // Round cards: one per pair of moves, the human's entry shown in their colour.
-    let cards = commands
-        .spawn((
-            Node {
-                flex_wrap: FlexWrap::Wrap,
-                column_gap: px(6),
-                row_gap: px(6),
-                ..default()
-            },
-            ChildOf(root),
-        ))
-        .id();
+    let cards = commands.spawn((Node { flex_wrap: FlexWrap::Wrap, column_gap: px(6), row_gap: px(6), ..default() }, ChildOf(root))).id();
     let offset = usize::from(!human_first); // AI moved first: its move opens round 1
     let rounds = (entries.len() + offset).div_ceil(2);
     for round in 0..rounds {
@@ -195,10 +162,7 @@ pub fn rebuild(
                 ChildOf(cards),
             ))
             .id();
-        commands.spawn((
-            mono(format!("{:02}", round + 1), 10.0, FAINT),
-            ChildOf(card),
-        ));
+        commands.spawn((mono(format!("{:02}", round + 1), 10.0, FAINT), ChildOf(card)));
         for slot in 0..2 {
             let Some(i) = (round * 2 + slot).checked_sub(offset) else {
                 continue;
@@ -209,38 +173,18 @@ pub fn rebuild(
     }
 }
 
-fn spawn_entry(
-    commands: &mut Commands,
-    parent: Entity,
-    i: usize,
-    e: &HistoryEntry,
-    selected: bool,
-) {
+fn spawn_entry(commands: &mut Commands, parent: Entity, i: usize, e: &HistoryEntry, selected: bool) {
     let class_text = e.class.map_or("analysing", |c| c.name());
     let color = e.class.map_or(MUTED, class_color);
     commands.spawn((
         Button,
         Hovered::default(),
         UiAction::Inspect(i),
-        Node {
-            column_gap: px(5),
-            align_items: AlignItems::Center,
-            padding: UiRect::axes(px(4), px(2)),
-            border_radius: BorderRadius::all(px(4)),
-            ..default()
-        },
+        Node { column_gap: px(5), align_items: AlignItems::Center, padding: UiRect::axes(px(4), px(2)), border_radius: BorderRadius::all(px(4)), ..default() },
         BackgroundColor(if selected { BUTTON_HOVER } else { Color::NONE }),
         ChildOf(parent),
         children![
-            (
-                Node {
-                    width: px(8),
-                    height: px(8),
-                    border_radius: BorderRadius::MAX,
-                    ..default()
-                },
-                BackgroundColor(if e.by_human { HUMAN } else { AI })
-            ),
+            (Node { width: px(8), height: px(8), border_radius: BorderRadius::MAX, ..default() }, BackgroundColor(if e.by_human { HUMAN } else { AI })),
             mono_cased(format!("{:<6}", e.label), 12.0, TEXT),
             mono(class_text, 11.0, color),
         ],

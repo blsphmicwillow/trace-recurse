@@ -109,11 +109,7 @@ impl Solver {
         let one: f64 = (0..10)
             .map(|i| {
                 let (s, ace) = (v + i as u8 + 1, v == 1 || i == 0);
-                if v == 1 {
-                    p[i] * self.stand(s, ace)
-                } else {
-                    p[i] * self.best(s, ace).max(self.double(s, ace))
-                }
+                if v == 1 { p[i] * self.stand(s, ace) } else { p[i] * self.best(s, ace).max(self.double(s, ace)) }
             })
             .sum();
         2.0 * one
@@ -154,7 +150,14 @@ mod tests {
     use crate::full_shoe;
 
     fn view(cards: &[u8], up: u8) -> View {
-        View { cards: cards.to_vec(), up, unseen: full_shoe(), can_double: cards.len() == 2, can_split: cards.len() == 2 && value(cards[0]) == value(cards[1]), can_surrender: cards.len() == 2 }
+        View {
+            cards: cards.to_vec(),
+            up,
+            unseen: full_shoe(),
+            can_double: cards.len() == 2,
+            can_split: cards.len() == 2 && value(cards[0]) == value(cards[1]),
+            can_surrender: cards.len() == 2,
+        }
     }
 
     // Card ids: rank r (0 = ace) of spades is r.

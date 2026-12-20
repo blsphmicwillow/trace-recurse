@@ -19,14 +19,8 @@ pub fn analyse_move(before: &Board, m: u8, decision_time_ms: u64, limits: Limits
     let chosen = ranked.iter().find(|c| c.action_id == m as u32).expect("move was legal");
     let chosen_is_best = chosen.action_id == best.action_id || chosen.standard_score == best.standard_score;
     let second_best = ranked.iter().find(|c| c.action_id != best.action_id).map(|c| c.evaluation);
-    let (class, loss) = classify(ClassifyInput {
-        chosen: chosen.evaluation,
-        best: best.evaluation,
-        second_best,
-        chosen_is_best,
-        obvious: ranked.len() == 1,
-        scale: WIN_SCALE,
-    });
+    let (class, loss) =
+        classify(ClassifyInput { chosen: chosen.evaluation, best: best.evaluation, second_best, chosen_is_best, obvious: ranked.len() == 1, scale: WIN_SCALE });
 
     let ply = before.plies();
     let mut tags = Vec::new();
@@ -50,7 +44,12 @@ pub fn analyse_move(before: &Board, m: u8, decision_time_ms: u64, limits: Limits
             tags.push("Took a corner".to_string());
         }
         // X-square next to an empty corner hands that corner over.
-        let corner_of = |x: u64| -> u64 { [(0x0000_0000_0000_0200u64, 1u64), (0x0000_0000_0000_4000, 0x80), (0x0002_0000_0000_0000, 1 << 56), (0x0040_0000_0000_0000, 1 << 63)].iter().find(|(s, _)| *s == x).map_or(0, |&(_, c)| c) };
+        let corner_of = |x: u64| -> u64 {
+            [(0x0000_0000_0000_0200u64, 1u64), (0x0000_0000_0000_4000, 0x80), (0x0002_0000_0000_0000, 1 << 56), (0x0040_0000_0000_0000, 1 << 63)]
+                .iter()
+                .find(|(s, _)| *s == x)
+                .map_or(0, |&(_, c)| c)
+        };
         if bit & X_SQUARES != 0 {
             let c = corner_of(bit);
             let open = before.cell(c.trailing_zeros() as u8).is_none();

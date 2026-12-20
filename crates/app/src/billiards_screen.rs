@@ -11,10 +11,10 @@ use bevy::picking::Pickable;
 use bevy::prelude::*;
 use bevy::ui::RelativeCursorPosition;
 use bevy::ui_widgets::Activate;
+use billiards::Event;
 use billiards::ai::{Plan, Progress, Rng, execute, params};
 use billiards::analysis::{PlayerShots, ShotReport, analyse_shot};
 use billiards::*;
-use billiards::Event;
 use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::time::Instant;
@@ -41,16 +41,7 @@ impl Plugin for BilliardsPlugin {
             .add_systems(OnEnter(AppState::Billiards), (reset, spawn_screen, crate::anim::spawn_screen_fade))
             .add_systems(
                 Update,
-                (
-                    receive,
-                    drive_ai,
-                    input,
-                    simulate,
-                    render_table,
-                    update_panels,
-                    update_toggles,
-                    self_test.run_if(resource_exists::<SelfTest>),
-                )
+                (receive, drive_ai, input, simulate, render_table, update_panels, update_toggles, self_test.run_if(resource_exists::<SelfTest>))
                     .chain()
                     .run_if(in_state(AppState::Billiards)),
             )
@@ -89,9 +80,13 @@ enum Phase {
     /// Human has ball in hand: the cue ball follows the mouse until a click places it.
     Place,
     /// Human aiming; `charge` is Some(seconds held) while the button is down.
-    Aim { charge: Option<f32> },
+    Aim {
+        charge: Option<f32>,
+    },
     AiThinking,
-    AiAiming { t: f32 },
+    AiAiming {
+        t: f32,
+    },
     Rolling,
     Over,
 }
@@ -234,7 +229,10 @@ fn ball_style(id: usize) -> (Color, Option<Color>, Color) {
 fn spawn_screen(mut commands: Commands) {
     let content = crate::screen_root(&mut commands, AppState::Billiards);
     let left = commands
-        .spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(18), flex_grow: 1.0, min_width: px(0), min_height: px(0), ..default() }, ChildOf(content)))
+        .spawn((
+            Node { flex_direction: FlexDirection::Column, row_gap: px(18), flex_grow: 1.0, min_width: px(0), min_height: px(0), ..default() },
+            ChildOf(content),
+        ))
         .id();
     let table_card = commands.spawn((card(), ChildOf(left))).id();
     commands.entity(table_card).entry::<Node>().and_modify(|mut n| n.flex_shrink = 0.0);
@@ -252,7 +250,13 @@ fn spawn_screen(mut commands: Commands) {
     let rails = commands
         .spawn((
             // Clips the cue stick at the outer edge of the rails.
-            Node { padding: UiRect::all(px(RAIL)), align_self: AlignSelf::Center, border_radius: BorderRadius::all(px(22)), overflow: Overflow::clip(), ..default() },
+            Node {
+                padding: UiRect::all(px(RAIL)),
+                align_self: AlignSelf::Center,
+                border_radius: BorderRadius::all(px(22)),
+                overflow: Overflow::clip(),
+                ..default()
+            },
             BackgroundColor(LINE),
             ChildOf(table_card),
         ))
@@ -268,7 +272,14 @@ fn spawn_screen(mut commands: Commands) {
         .id();
     // Head string and foot spot.
     commands.spawn((
-        Node { position_type: PositionType::Absolute, left: px((HALF_W + HEAD_SPOT.x) * S), top: px(0), width: px(1), height: px(2.0 * HALF_H * S), ..default() },
+        Node {
+            position_type: PositionType::Absolute,
+            left: px((HALF_W + HEAD_SPOT.x) * S),
+            top: px(0),
+            width: px(1),
+            height: px(2.0 * HALF_H * S),
+            ..default()
+        },
         BackgroundColor(LINE),
         Pickable::IGNORE,
         ChildOf(felt),
@@ -310,7 +321,8 @@ fn spawn_screen(mut commands: Commands) {
         if border.is_some() {
             node.border = UiRect::all(px(2));
         }
-        let e = commands.spawn((BallNode(id), node, BackgroundColor(fill), BorderColor::all(border.unwrap_or(Color::NONE)), Pickable::IGNORE, ChildOf(felt))).id();
+        let e =
+            commands.spawn((BallNode(id), node, BackgroundColor(fill), BorderColor::all(border.unwrap_or(Color::NONE)), Pickable::IGNORE, ChildOf(felt))).id();
         if id != 0 {
             commands.spawn((strong(id.to_string(), 10.0, num), ChildOf(e)));
         }
@@ -344,7 +356,10 @@ fn spawn_screen(mut commands: Commands) {
 
     // Right column.
     let right = commands
-        .spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(16), width: px(440), flex_shrink: 0.0, min_height: px(0), ..default() }, ChildOf(content)))
+        .spawn((
+            Node { flex_direction: FlexDirection::Column, row_gap: px(16), width: px(440), flex_shrink: 0.0, min_height: px(0), ..default() },
+            ChildOf(content),
+        ))
         .id();
     commands.spawn((
         Node { flex_direction: FlexDirection::Column, row_gap: px(12), padding: UiRect::horizontal(px(6)), flex_shrink: 0.0, ..default() },
@@ -372,7 +387,14 @@ fn spawn_screen(mut commands: Commands) {
         ],
     ));
     commands.spawn((
-        Node { flex_direction: FlexDirection::Column, padding: UiRect::all(px(20)), row_gap: px(6), border_radius: BorderRadius::all(px(26)), flex_shrink: 0.0, ..default() },
+        Node {
+            flex_direction: FlexDirection::Column,
+            padding: UiRect::all(px(20)),
+            row_gap: px(6),
+            border_radius: BorderRadius::all(px(26)),
+            flex_shrink: 0.0,
+            ..default()
+        },
         BackgroundColor(CARD_LIGHT),
         ChildOf(right),
         children![
@@ -585,7 +607,14 @@ fn simulate(mut pool: ResMut<Pool>, time: Res<Time>, worker: Res<Worker>, settin
     };
 }
 
-fn drive_ai(mut pool: ResMut<Pool>, worker: Res<Worker>, settings: Res<Settings>, time: Res<Time>, sfx: Res<crate::sound::Sfx>, mut started: Local<Option<(u32, usize)>>) {
+fn drive_ai(
+    mut pool: ResMut<Pool>,
+    worker: Res<Worker>,
+    settings: Res<Settings>,
+    time: Res<Time>,
+    sfx: Res<crate::sound::Sfx>,
+    mut started: Local<Option<(u32, usize)>>,
+) {
     match pool.phase {
         Phase::AiThinking => {
             let key = (pool.game_id, pool.shots.len());
@@ -705,8 +734,20 @@ fn first_contact(t: &Table, from: V2, dir: V2) -> Option<(V2, usize)> {
 /// Distance along `dir` until the ball centre would reach a cushion.
 fn to_cushion(from: V2, dir: V2) -> f32 {
     let (lx, ly) = (HALF_W - BALL_R, HALF_H - BALL_R);
-    let tx = if dir.x > 1e-6 { (lx - from.x) / dir.x } else if dir.x < -1e-6 { (-lx - from.x) / dir.x } else { f32::MAX };
-    let ty = if dir.y > 1e-6 { (ly - from.y) / dir.y } else if dir.y < -1e-6 { (-ly - from.y) / dir.y } else { f32::MAX };
+    let tx = if dir.x > 1e-6 {
+        (lx - from.x) / dir.x
+    } else if dir.x < -1e-6 {
+        (-lx - from.x) / dir.x
+    } else {
+        f32::MAX
+    };
+    let ty = if dir.y > 1e-6 {
+        (ly - from.y) / dir.y
+    } else if dir.y < -1e-6 {
+        (-ly - from.y) / dir.y
+    } else {
+        f32::MAX
+    };
     tx.min(ty).max(0.0)
 }
 
@@ -715,10 +756,22 @@ fn render_table(
     pool: Res<Pool>,
     pool_settings: Res<PoolSettings>,
     mut balls: Query<(&BallNode, &mut UiTransform, &mut Node), (Without<AimDot>, Without<ObjDot>, Without<CueDot>, Without<GhostRing>, Without<Stick>)>,
-    mut aim: Query<(&AimDot, &mut UiTransform, &mut BackgroundColor), (Without<BallNode>, Without<ObjDot>, Without<CueDot>, Without<GhostRing>, Without<Stick>)>,
-    mut obj: Query<(&ObjDot, &mut UiTransform, &mut BackgroundColor), (Without<BallNode>, Without<AimDot>, Without<CueDot>, Without<GhostRing>, Without<Stick>)>,
-    mut cue_dots: Query<(&CueDot, &mut UiTransform, &mut BackgroundColor), (Without<BallNode>, Without<AimDot>, Without<ObjDot>, Without<GhostRing>, Without<Stick>)>,
-    mut ghost: Query<(&mut UiTransform, &mut BorderColor), (With<GhostRing>, Without<BallNode>, Without<AimDot>, Without<ObjDot>, Without<CueDot>, Without<Stick>)>,
+    mut aim: Query<
+        (&AimDot, &mut UiTransform, &mut BackgroundColor),
+        (Without<BallNode>, Without<ObjDot>, Without<CueDot>, Without<GhostRing>, Without<Stick>),
+    >,
+    mut obj: Query<
+        (&ObjDot, &mut UiTransform, &mut BackgroundColor),
+        (Without<BallNode>, Without<AimDot>, Without<CueDot>, Without<GhostRing>, Without<Stick>),
+    >,
+    mut cue_dots: Query<
+        (&CueDot, &mut UiTransform, &mut BackgroundColor),
+        (Without<BallNode>, Without<AimDot>, Without<ObjDot>, Without<GhostRing>, Without<Stick>),
+    >,
+    mut ghost: Query<
+        (&mut UiTransform, &mut BorderColor),
+        (With<GhostRing>, Without<BallNode>, Without<AimDot>, Without<ObjDot>, Without<CueDot>, Without<Stick>),
+    >,
     mut stick: Query<(&mut UiTransform, &mut Node), (With<Stick>, Without<BallNode>, Without<AimDot>, Without<ObjDot>, Without<CueDot>, Without<GhostRing>)>,
 ) {
     let t = &pool.game.table;
@@ -872,7 +925,8 @@ fn update_panels(
                 let rec = pool.shots.last();
                 match rec.and_then(|r| r.report.as_ref()) {
                     Some(rep) => {
-                        color.0 = if matches!(rep.class, game_core::analysis::MoveClass::Mistake | game_core::analysis::MoveClass::Blunder) { RED } else { INK };
+                        color.0 =
+                            if matches!(rep.class, game_core::analysis::MoveClass::Mistake | game_core::analysis::MoveClass::Blunder) { RED } else { INK };
                         format!("{} {}", if rec.is_some_and(|r| r.shooter == 0) { "You:" } else { "AI:" }, rep.class.name())
                     }
                     None if rec.is_some() => "Analysing".into(),

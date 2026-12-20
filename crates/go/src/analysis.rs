@@ -19,14 +19,8 @@ pub fn analyse_move(before: &Board, m: u16, decision_time_ms: u64, limits: Limit
     let chosen = ranked.iter().find(|c| c.action_id == m as u32).unwrap_or(best);
     let chosen_is_best = chosen.action_id == best.action_id;
     let second_best = ranked.iter().find(|c| c.action_id != best.action_id).map(|c| c.evaluation);
-    let (class, loss) = classify(ClassifyInput {
-        chosen: chosen.evaluation,
-        best: best.evaluation,
-        second_best,
-        chosen_is_best,
-        obvious: ranked.len() == 1,
-        scale: WIN_SCALE,
-    });
+    let (class, loss) =
+        classify(ClassifyInput { chosen: chosen.evaluation, best: best.evaluation, second_best, chosen_is_best, obvious: ranked.len() == 1, scale: WIN_SCALE });
 
     let ply = before.plies();
     let me = before.to_move();
@@ -83,7 +77,9 @@ pub fn analyse_move(before: &Board, m: u16, decision_time_ms: u64, limits: Limit
             tags.push("Invasion".to_string());
         }
         // A capture was on the board and the search preferred it.
-        let could_capture = before.neighbours(best.action_id as u16).any(|nb| best.action_id != PASS as u32 && before.stone(nb) == Some(me.other()) && before.group(nb).liberties == 1);
+        let could_capture = before
+            .neighbours(best.action_id as u16)
+            .any(|nb| best.action_id != PASS as u32 && before.stone(nb) == Some(me.other()) && before.group(nb).liberties == 1);
         if could_capture && !chosen_is_best && caught == 0 {
             tags.push("Missed a capture".to_string());
         }

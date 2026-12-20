@@ -224,7 +224,13 @@ pub fn plan(g: &Game, p: &AiParams, seed: u64, mut progress: impl FnMut(Progress
             let need = ((2.0 * ROLL_DECEL * dist * 1.6).sqrt() / MAX_SHOT_SPEED / (1.0 - cut.to_radians().sin() * 0.5)).clamp(0.18, 0.9);
             for power in [need, (need * 1.5).min(1.0)] {
                 for &spin in spins {
-                    let english = if spin < 0.0 { ", draw" } else if spin > 0.0 { ", follow" } else { "" };
+                    let english = if spin < 0.0 {
+                        ", draw"
+                    } else if spin > 0.0 {
+                        ", follow"
+                    } else {
+                        ""
+                    };
                     let label = format!("{b} into the {} ({:.0}% power{english})", POCKET_NAMES[pk], power * 100.0);
                     shots.push((Shot { angle, power, spin }, Some(b), Some(pk), cut, label));
                 }

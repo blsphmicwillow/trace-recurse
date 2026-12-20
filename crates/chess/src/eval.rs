@@ -173,9 +173,7 @@ mod tests {
     fn best(fen: &str, depth: u32) -> String {
         let p = Position::from_fen(fen).unwrap();
         let stop = AtomicBool::new(false);
-        let out = Searcher::<Position>::new(16)
-            .search(&p, Limits { max_depth: depth, time_ms: None }, &stop, WIN_SCALE, |_| {})
-            .unwrap();
+        let out = Searcher::<Position>::new(16).search(&p, Limits { max_depth: depth, time_ms: None }, &stop, WIN_SCALE, |_| {}).unwrap();
         p.san(out.best)
     }
 
@@ -198,12 +196,7 @@ mod tests {
     fn mate_is_reported_as_forced_win() {
         let p = Position::from_fen("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1").unwrap();
         let stop = AtomicBool::new(false);
-        let out = Searcher::<Position>::new(16)
-            .search(&p, Limits { max_depth: 2, time_ms: None }, &stop, WIN_SCALE, |_| {})
-            .unwrap();
-        assert!(matches!(
-            out.progress.ranked[0].evaluation,
-            game_core::analysis::Evaluation::ForcedWin { plies: 1 }
-        ));
+        let out = Searcher::<Position>::new(16).search(&p, Limits { max_depth: 2, time_ms: None }, &stop, WIN_SCALE, |_| {}).unwrap();
+        assert!(matches!(out.progress.ranked[0].evaluation, game_core::analysis::Evaluation::ForcedWin { plies: 1 }));
     }
 }

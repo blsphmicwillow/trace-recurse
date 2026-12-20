@@ -3,8 +3,8 @@
 //! damage; every 4 energy invested adds 1 energy per round for the rest of the game.
 //! Allocations are revealed together. 30 HP each, 12 rounds; higher HP wins.
 
-use crate::model::Model;
 use crate::Duel;
+use crate::model::Model;
 use game_core::{GameKind, Seat};
 
 pub const HP: i32 = 30;
@@ -155,10 +155,13 @@ impl Model<Equilibrium> for EqModel {
         let mean = self.mean();
         let sigma2 = if s.n < 2.0 { 0.2 } else { s.var.max(0.015) };
         let opts = g.actions(Seat::First);
-        let w: Vec<f32> = opts.iter().map(|&a| {
-            let x = shares(a);
-            (-(0..3).map(|i| (x[i] - mean[i]).powi(2)).sum::<f32>() / (2.0 * sigma2)).exp()
-        }).collect();
+        let w: Vec<f32> = opts
+            .iter()
+            .map(|&a| {
+                let x = shares(a);
+                (-(0..3).map(|i| (x[i] - mean[i]).powi(2)).sum::<f32>() / (2.0 * sigma2)).exp()
+            })
+            .collect();
         let t: f32 = w.iter().sum();
         opts.into_iter().zip(w).map(|(a, p)| (a, p / t)).collect()
     }

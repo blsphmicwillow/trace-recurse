@@ -83,7 +83,8 @@ fn save() {
         let Ok(json) = serde_json::to_string_pretty(&s.data) else { return };
         // Write then rename, so a crash mid-write never corrupts the saved profile.
         let tmp = path.with_extension("tmp");
-        let ok = path.parent().is_some_and(|d| std::fs::create_dir_all(d).is_ok()) && std::fs::write(&tmp, json).is_ok() && std::fs::rename(&tmp, &path).is_ok();
+        let ok =
+            path.parent().is_some_and(|d| std::fs::create_dir_all(d).is_ok()) && std::fs::write(&tmp, json).is_ok() && std::fs::rename(&tmp, &path).is_ok();
         if ok {
             s.dirty = false;
         } else {

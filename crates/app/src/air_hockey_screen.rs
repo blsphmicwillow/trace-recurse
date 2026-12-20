@@ -63,10 +63,16 @@ struct Frame {
 enum Phase {
     /// Cooldown before the puck goes live (start of match and after every goal): the puck
     /// is held at the faceoff spot, paddles can be positioned. `shown` is the last digit beeped.
-    Countdown { left: f32, shown: u8, hold: Body },
+    Countdown {
+        left: f32,
+        shown: u8,
+        hold: Body,
+    },
     Playing,
     /// Slow-motion replay of the frames before a goal; `t` is seconds into the replay clip.
-    Replay { t: f32 },
+    Replay {
+        t: f32,
+    },
     Over,
 }
 
@@ -189,7 +195,10 @@ fn disc(size: f32, color: Color) -> impl Bundle {
 fn spawn_screen(mut commands: Commands) {
     let content = crate::screen_root(&mut commands, AppState::AirHockey);
     let left = commands
-        .spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(18), flex_grow: 1.0, min_width: px(0), min_height: px(0), ..default() }, ChildOf(content)))
+        .spawn((
+            Node { flex_direction: FlexDirection::Column, row_gap: px(18), flex_grow: 1.0, min_width: px(0), min_height: px(0), ..default() },
+            ChildOf(content),
+        ))
         .id();
     let card_e = commands.spawn((card(), ChildOf(left))).id();
     commands.entity(card_e).entry::<Node>().and_modify(|mut n| n.flex_shrink = 0.0);
@@ -315,19 +324,23 @@ fn spawn_screen(mut commands: Commands) {
         n.min_height = px(0);
         n.overflow = Overflow::clip();
     });
-    commands.entity(stats).insert(children![
-        card_header("Match stats", AiStats),
-        (scroll_area(), StatsBody),
-    ]);
+    commands.entity(stats).insert(children![card_header("Match stats", AiStats), (scroll_area(), StatsBody),]);
 
     // Right column.
     let right = commands
-        .spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(16), width: px(440), flex_shrink: 0.0, min_height: px(0), ..default() }, ChildOf(content)))
+        .spawn((
+            Node { flex_direction: FlexDirection::Column, row_gap: px(16), width: px(440), flex_shrink: 0.0, min_height: px(0), ..default() },
+            ChildOf(content),
+        ))
         .id();
     commands.spawn((
         Node { flex_direction: FlexDirection::Column, row_gap: px(12), padding: UiRect::horizontal(px(6)), flex_shrink: 0.0, ..default() },
         ChildOf(right),
-        children![(mono("", 15.0, INK), AirText::Status), (ScoreHero, Node::default()), mono(format!("first to {}  /  you left, AI right", air_hockey::WIN_SCORE), 12.0, INK)],
+        children![
+            (mono("", 15.0, INK), AirText::Status),
+            (ScoreHero, Node::default()),
+            mono(format!("first to {}  /  you left, AI right", air_hockey::WIN_SCORE), 12.0, INK)
+        ],
     ));
     let thinking = commands.spawn(card()).id();
     commands.entity(thinking).entry::<Node>().and_modify(|mut n| {
@@ -343,7 +356,14 @@ fn spawn_screen(mut commands: Commands) {
         ],
     ));
     commands.spawn((
-        Node { flex_direction: FlexDirection::Column, padding: UiRect::all(px(20)), row_gap: px(6), border_radius: BorderRadius::all(px(26)), flex_shrink: 0.0, ..default() },
+        Node {
+            flex_direction: FlexDirection::Column,
+            padding: UiRect::all(px(20)),
+            row_gap: px(6),
+            border_radius: BorderRadius::all(px(26)),
+            flex_shrink: 0.0,
+            ..default()
+        },
         BackgroundColor(CARD_LIGHT),
         ChildOf(right),
         children![mono("Last goal", 12.0, FAINT), (text("No goals yet.", 13.0, Color::srgb(0.25, 0.25, 0.25)), AirText::Report)],

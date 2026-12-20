@@ -28,12 +28,8 @@ impl TurnGame for Board {
     const STATE: AppState = AppState::Gomoku;
     const TITLE: &'static str = "Gomoku";
     const WIN_SCALE: f32 = WIN_SCALE;
-    const FEATURES: &'static [(&'static str, &'static str)] = &[
-        ("blocks_four", "Blocks fours"),
-        ("attacks", "Attacking moves"),
-        ("defends", "Defensive moves"),
-        ("diagonal", "Diagonal formations"),
-    ];
+    const FEATURES: &'static [(&'static str, &'static str)] =
+        &[("blocks_four", "Blocks fours"), ("attacks", "Attacking moves"), ("defends", "Defensive moves"), ("diagonal", "Diagonal formations")];
     const MISTAKE_PREFIXES: &'static [&'static str] = &["Missed", "Ignored", "Left"];
     const SELFTEST_DEPTH: u32 = 2;
     const SELFTEST_MOVES: usize = 120;
@@ -85,7 +81,14 @@ impl TurnGame for Board {
                         Disc(sq as u8),
                         UiTransform::default(),
                         Pickable::IGNORE,
-                        Node { width: px(CELL - 7.0), height: px(CELL - 7.0), border: UiRect::all(px(2)), border_radius: BorderRadius::MAX, position_type: PositionType::Absolute, ..default() },
+                        Node {
+                            width: px(CELL - 7.0),
+                            height: px(CELL - 7.0),
+                            border: UiRect::all(px(2)),
+                            border_radius: BorderRadius::MAX,
+                            position_type: PositionType::Absolute,
+                            ..default()
+                        },
                         BackgroundColor(Color::NONE),
                         BorderColor::all(Color::NONE),
                     ),
@@ -106,7 +109,14 @@ struct Disc(u8);
 #[derive(Component)]
 struct CellEval(u8);
 
-fn on_cell(ev: On<Activate>, actions: Query<&UiAction>, mut m: ResMut<Match<Board>>, worker: Res<Worker<Board>>, sfx: Res<crate::sound::Sfx>, state: Res<State<AppState>>) {
+fn on_cell(
+    ev: On<Activate>,
+    actions: Query<&UiAction>,
+    mut m: ResMut<Match<Board>>,
+    worker: Res<Worker<Board>>,
+    sfx: Res<crate::sound::Sfx>,
+    state: Res<State<AppState>>,
+) {
     if *state.get() != AppState::Gomoku {
         return;
     }

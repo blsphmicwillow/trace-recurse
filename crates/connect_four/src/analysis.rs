@@ -4,9 +4,7 @@
 use crate::Board;
 use baseline_ai::{Limits, Searcher};
 use game_core::GameKind;
-use game_core::analysis::{
-    BehaviouralObservation, ClassifyInput, MoveAnalysis, classify, explain,
-};
+use game_core::analysis::{BehaviouralObservation, ClassifyInput, MoveAnalysis, classify, explain};
 use std::sync::atomic::AtomicBool;
 
 /// Logistic scale for turning heuristic scores into (uncalibrated) win-probability estimates.
@@ -14,35 +12,18 @@ pub const WIN_SCALE: f32 = 150.0;
 
 /// Fixed strength for move assessment, independent of the opponent's difficulty level,
 /// so classifications mean the same thing for both players.
-pub const ANALYSIS_LIMITS: Limits = Limits {
-    max_depth: 42,
-    time_ms: Some(700),
-};
+pub const ANALYSIS_LIMITS: Limits = Limits { max_depth: 42, time_ms: Some(700) };
 
 /// Analyse `col` played from `before`. Also returns behavioural observations for the mover.
-pub fn analyse_move(
-    before: &Board,
-    col: u8,
-    decision_time_ms: u64,
-    limits: Limits,
-) -> (MoveAnalysis, Vec<BehaviouralObservation>) {
+pub fn analyse_move(before: &Board, col: u8, decision_time_ms: u64, limits: Limits) -> (MoveAnalysis, Vec<BehaviouralObservation>) {
     let stop = AtomicBool::new(false);
     let mut searcher = Searcher::<Board>::new(18);
-    let result = searcher
-        .search(before, limits, &stop, WIN_SCALE, |_| {})
-        .expect("analyse_move called on a finished position");
+    let result = searcher.search(before, limits, &stop, WIN_SCALE, |_| {}).expect("analyse_move called on a finished position");
     let ranked = &result.progress.ranked;
     let best = &ranked[0];
-    let chosen = ranked
-        .iter()
-        .find(|c| c.action_id == col as u32)
-        .expect("chosen column was legal");
-    let chosen_is_best =
-        chosen.action_id == best.action_id || chosen.standard_score == best.standard_score;
-    let second_best = ranked
-        .iter()
-        .find(|c| c.action_id != best.action_id)
-        .map(|c| c.evaluation);
+    let chosen = ranked.iter().find(|c| c.action_id == col as u32).expect("chosen column was legal");
+    let chosen_is_best = chosen.action_id == best.action_id || chosen.standard_score == best.standard_score;
+    let second_best = ranked.iter().find(|c| c.action_id != best.action_id).map(|c| c.evaluation);
     let (class, loss) = classify(ClassifyInput {
         chosen: chosen.evaluation,
         best: best.evaluation,
@@ -56,14 +37,7 @@ pub fn analyse_move(
     let mut tags = Vec::new();
     let mut obs = Vec::new();
     let ply = before.moves_played();
-    let mut observe = |feature: &str, value: f32| {
-        obs.push(BehaviouralObservation {
-            game: GameKind::ConnectFour,
-            ply,
-            feature: String::from(feature),
-            value,
-        })
-    };
+    let mut observe = |feature: &str, value: f32| obs.push(BehaviouralObservation { game: GameKind::ConnectFour, ply, feature: String::from(feature), value });
     let had_win = before.legal_columns().any(|c| before.is_winning_move(c));
     if had_win && !before.is_winning_move(col) {
         tags.push("Missed an immediate win".to_string());
@@ -74,10 +48,7 @@ pub fn analyse_move(
     if threats != 0 && !before.is_winning_move(col) {
         // After our move it's the opponent's turn: their winning cells are now `threats().0`.
         let still_open = after.threats().0 & threats != 0;
-        observe(
-            "blocked_immediate_threat",
-            if still_open { 0.0 } else { 1.0 },
-        );
+        observe("blocked_immediate_threat", if still_open { 0.0 } else { 1.0 });
         if still_open {
             tags.push("Left an immediate threat unanswered".to_string());
         } else {
@@ -95,22 +66,11 @@ pub fn analyse_move(
     if threats == 0 && !after.is_over() && after.opponent_immediate_threats_for_mover_next() {
         tags.push("Opened a winning square for the opponent".to_string());
     }
-    observe(
-        "centre_column",
-        if (2..=4).contains(&col) { 1.0 } else { 0.0 },
-    );
+    observe("centre_column", if (2..=4).contains(&col) { 1.0 } else { 0.0 });
 
     let win_prob_before = best.outcome;
     let win_prob_after = chosen.outcome;
-    let explanation = explain(
-        class,
-        loss,
-        chosen,
-        best,
-        ranked.get(1),
-        result.progress.depth,
-        &tags,
-    );
+    let explanation = explain(class, loss, chosen, best, ranked.get(1), result.progress.depth, &tags);
     let analysis = MoveAnalysis {
         ply,
         mover: before.to_move(),
@@ -149,26 +109,10 @@ mod tests {
         for c in [0, 1, 0, 1, 0, 1] {
             b.play(c);
         }
-        let (a, _) = analyse_move(
-            &b,
-            4,
-            0,
-            Limits {
-                max_depth: 6,
-                time_ms: None,
-            },
-        );
+        let (a, _) = analyse_move(&b, 4, 0, Limits { max_depth: 6, time_ms: None });
         assert_eq!(a.class, MoveClass::Blunder);
         assert!(a.tags.iter().any(|t| t.contains("Missed")));
-        let (a, _) = analyse_move(
-            &b,
-            0,
-            0,
-            Limits {
-                max_depth: 6,
-                time_ms: None,
-            },
-        );
+        let (a, _) = analyse_move(&b, 0, 0, Limits { max_depth: 6, time_ms: None });
         assert_eq!(a.class, MoveClass::Best); // obvious, so not brilliant
     }
 
@@ -178,19 +122,8 @@ mod tests {
         for c in [0, 1, 0, 1, 0] {
             b.play(c);
         }
-        let (a, obs) = analyse_move(
-            &b,
-            5,
-            0,
-            Limits {
-                max_depth: 6,
-                time_ms: None,
-            },
-        );
+        let (a, obs) = analyse_move(&b, 5, 0, Limits { max_depth: 6, time_ms: None });
         assert_eq!(a.class, MoveClass::Blunder);
-        assert!(
-            obs.iter()
-                .any(|o| o.feature == "blocked_immediate_threat" && o.value == 0.0)
-        );
+        assert!(obs.iter().any(|o| o.feature == "blocked_immediate_threat" && o.value == 0.0));
     }
 }

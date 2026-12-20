@@ -225,7 +225,12 @@ impl Engine {
 
     /// An engine that never makes sound (tests, headless runs).
     pub fn silent() -> Self {
-        Engine { tx: None, volumes: Arc::new(Volumes::new()), guard: Mutex::new(Guard { last: HashMap::new(), rng: 1 }), status: Arc::new(Mutex::new("silent".into())) }
+        Engine {
+            tx: None,
+            volumes: Arc::new(Volumes::new()),
+            guard: Mutex::new(Guard { last: HashMap::new(), rng: 1 }),
+            status: Arc::new(Mutex::new("silent".into())),
+        }
     }
 
     pub fn play(&self, sound: Sound) {
@@ -290,7 +295,7 @@ mod device {
         }
     }
 
-/// ALSA's "default" can point at a raw sound card even when the desktop routes audio
+    /// ALSA's "default" can point at a raw sound card even when the desktop routes audio
     /// through PipeWire/PulseAudio (e.g. to Bluetooth headphones), so prefer the sound
     /// server's own ALSA devices. `ARENA_AUDIO_DEVICE` (a cpal device id such as
     /// `alsa:hdmi:CARD=NVidia,DEV=0`) overrides the choice.
@@ -300,10 +305,7 @@ mod device {
             Err(_) => vec!["alsa:pipewire".into(), "alsa:pulse".into()],
         };
         let devices: Vec<cpal::Device> = host.output_devices().map(|d| d.collect()).unwrap_or_default();
-        wanted
-            .iter()
-            .find_map(|w| devices.iter().find(|d| d.id().is_ok_and(|i| i.to_string() == *w)).cloned())
-            .or_else(|| host.default_output_device())
+        wanted.iter().find_map(|w| devices.iter().find(|d| d.id().is_ok_and(|i| i.to_string() == *w)).cloned()).or_else(|| host.default_output_device())
     }
 
     fn build<T: SizedSample + FromSample<f32>>(

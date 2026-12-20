@@ -181,7 +181,8 @@ pub fn turn_sounds<G: TurnGame>(m: Res<Match<G>>, sfx: Res<Sfx>, mut seen: Local
     }
     seen.taunt = taunt;
     let over = m.result.is_some();
-    if over && !seen.result
+    if over
+        && !seen.result
         && let Some((winner, _)) = m.result
     {
         let s = match winner {

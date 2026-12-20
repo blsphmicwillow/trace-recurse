@@ -173,7 +173,11 @@ fn wave(osc: Osc, phase: f32, noise: &mut Noise) -> f32 {
         Osc::Sine => (TAU * p).sin(),
         Osc::Triangle => 4.0 * (p - 0.5).abs() - 1.0,
         Osc::Square => {
-            if p < 0.5 { 1.0 } else { -1.0 }
+            if p < 0.5 {
+                1.0
+            } else {
+                -1.0
+            }
         }
         Osc::Saw => 2.0 * p - 1.0,
         Osc::Noise => noise.next(),

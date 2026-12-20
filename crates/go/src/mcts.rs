@@ -124,7 +124,14 @@ fn eval_of(p: f32, scale: f32) -> Evaluation {
 
 /// UCT search from `root`. `limits.max_depth` is the playout budget. `focus` forces extra
 /// playouts through one root move (analysis of a played move) until it has 150 visits.
-pub fn mcts(root: &Board, limits: Limits, stop: &AtomicBool, scale: f32, focus: Option<u16>, mut on_progress: impl FnMut(&SearchProgress)) -> Option<SearchOutcome<u16>> {
+pub fn mcts(
+    root: &Board,
+    limits: Limits,
+    stop: &AtomicBool,
+    scale: f32,
+    focus: Option<u16>,
+    mut on_progress: impl FnMut(&SearchProgress),
+) -> Option<SearchOutcome<u16>> {
     let mut moves = Vec::new();
     root.legal_moves(&mut moves);
     if moves.is_empty() {
@@ -226,7 +233,11 @@ pub fn mcts(root: &Board, limits: Limits, stop: &AtomicBool, scale: f32, focus: 
         let leaf = *path.last().unwrap() as usize;
         if !b.is_over() && (nodes[leaf].visits > 0 || leaf == 0) {
             let mut ms = Vec::new();
-            if leaf == 0 { ms.clone_from(&moves) } else { b.legal_moves(&mut ms) }
+            if leaf == 0 {
+                ms.clone_from(&moves)
+            } else {
+                b.legal_moves(&mut ms)
+            }
             let first = nodes.len() as u32;
             for m in ms {
                 // Prior: a move that captures starts with 6 virtual playouts at a 90% win rate.

@@ -76,7 +76,10 @@ fn check() -> Result<Option<Release>, String> {
     }
     let assets = j["assets"].as_array().cloned().unwrap_or_default();
     let find = |pred: &dyn Fn(&str) -> bool| {
-        assets.iter().find(|a| pred(a["name"].as_str().unwrap_or(""))).map(|a| (a["name"].as_str().unwrap_or("").to_string(), a["browser_download_url"].as_str().unwrap_or("").to_string()))
+        assets
+            .iter()
+            .find(|a| pred(a["name"].as_str().unwrap_or("")))
+            .map(|a| (a["name"].as_str().unwrap_or("").to_string(), a["browser_download_url"].as_str().unwrap_or("").to_string()))
     };
     let (Some((asset, url)), Some((_, sums_url))) = (find(&|n| n.ends_with(asset_suffix())), find(&|n| n == "SHA256SUMS")) else {
         return Ok(None);
@@ -145,7 +148,14 @@ fn banner(mut commands: Commands, u: Res<Updater>, mut shown: Local<Option<Entit
             .spawn((
                 Button,
                 UpdateBanner,
-                Node { position_type: PositionType::Absolute, top: px(14), right: px(14), padding: UiRect::axes(px(16), px(10)), border_radius: BorderRadius::MAX, ..default() },
+                Node {
+                    position_type: PositionType::Absolute,
+                    top: px(14),
+                    right: px(14),
+                    padding: UiRect::axes(px(16), px(10)),
+                    border_radius: BorderRadius::MAX,
+                    ..default()
+                },
                 BackgroundColor(TEXT),
                 GlobalZIndex(50),
                 children![mono("", 11.0, CARD)],

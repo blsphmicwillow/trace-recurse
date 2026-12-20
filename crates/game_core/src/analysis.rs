@@ -38,16 +38,9 @@ impl Evaluation {
             Evaluation::ForcedWin { .. } => (1.0, ConfidenceBasis::Exact),
             Evaluation::ForcedLoss { .. } => (0.0, ConfidenceBasis::Exact),
             Evaluation::ProvenDraw => (0.5, ConfidenceBasis::Exact),
-            Evaluation::Heuristic(s) => (
-                1.0 / (1.0 + (-(s as f32) / scale).exp()),
-                ConfidenceBasis::HeuristicEstimate,
-            ),
+            Evaluation::Heuristic(s) => (1.0 / (1.0 + (-(s as f32) / scale).exp()), ConfidenceBasis::HeuristicEstimate),
         };
-        ConfidenceEstimate {
-            kind: ConfidenceKind::OutcomeProbability,
-            value,
-            basis,
-        }
+        ConfidenceEstimate { kind: ConfidenceKind::OutcomeProbability, value, basis }
     }
 
     pub fn label(self) -> String {
@@ -101,18 +94,13 @@ pub struct ConfidenceEstimate {
 impl ConfidenceEstimate {
     pub fn label(&self) -> String {
         match self.basis {
-            ConfidenceBasis::Exact if self.kind == ConfidenceKind::MoveQuality => {
-                "proven by search".into()
-            }
+            ConfidenceBasis::Exact if self.kind == ConfidenceKind::MoveQuality => "proven by search".into(),
             ConfidenceBasis::Exact => format!("{:.0}% (proven)", self.value * 100.0),
             ConfidenceBasis::HeuristicEstimate => format!("~{:.0}% (estimate)", self.value * 100.0),
             ConfidenceBasis::Calibrated { samples } => {
                 format!("{:.0}% (n={samples})", self.value * 100.0)
             }
-            ConfidenceBasis::SearchStability {
-                depth,
-                stable_iterations,
-            } => {
+            ConfidenceBasis::SearchStability { depth, stable_iterations } => {
                 format!("depth {depth}, stable {stable_iterations} it.")
             }
             ConfidenceBasis::InsufficientData { samples, needed } => {
@@ -168,20 +156,14 @@ pub struct SearchProgress {
 
 impl SearchProgress {
     pub fn move_quality_confidence(&self) -> ConfidenceEstimate {
-        let proven = self
-            .ranked
-            .first()
-            .is_some_and(|c| c.evaluation.is_proven());
+        let proven = self.ranked.first().is_some_and(|c| c.evaluation.is_proven());
         ConfidenceEstimate {
             kind: ConfidenceKind::MoveQuality,
             value: 0.0,
             basis: if proven {
                 ConfidenceBasis::Exact
             } else {
-                ConfidenceBasis::SearchStability {
-                    depth: self.depth,
-                    stable_iterations: self.stable_iterations,
-                }
+                ConfidenceBasis::SearchStability { depth: self.depth, stable_iterations: self.stable_iterations }
             },
         }
     }
@@ -282,10 +264,8 @@ pub fn classify(i: ClassifyInput) -> (MoveClass, f32) {
     let p = |e: Evaluation| e.win_probability(i.scale).value;
     let loss = (p(i.best) - p(i.chosen)).max(0.0);
     // A thrown-away proven win or a walk into a proven loss is always a blunder.
-    let threw_win = matches!(i.best, Evaluation::ForcedWin { .. })
-        && !matches!(i.chosen, Evaluation::ForcedWin { .. });
-    let into_loss = matches!(i.chosen, Evaluation::ForcedLoss { .. })
-        && !matches!(i.best, Evaluation::ForcedLoss { .. });
+    let threw_win = matches!(i.best, Evaluation::ForcedWin { .. }) && !matches!(i.chosen, Evaluation::ForcedWin { .. });
+    let into_loss = matches!(i.chosen, Evaluation::ForcedLoss { .. }) && !matches!(i.best, Evaluation::ForcedLoss { .. });
     if threw_win || into_loss {
         return (MoveClass::Blunder, loss);
     }
@@ -323,11 +303,7 @@ pub fn explain(
 ) -> DecisionExplanation {
     use MoveClass::*;
     let summary = match class {
-        Brilliant | Great | Best => format!(
-            "{} matched the engine's top choice at depth {depth} ({}).",
-            chosen.label,
-            chosen.evaluation.label()
-        ),
+        Brilliant | Great | Best => format!("{} matched the engine's top choice at depth {depth} ({}).", chosen.label, chosen.evaluation.label()),
         _ => format!(
             "{} lost {:.0} win-probability points; {} was stronger ({} vs {}).",
             chosen.label,
@@ -341,23 +317,11 @@ pub fn explain(
     if matches!(class, Brilliant | Great)
         && let Some(r) = runner_up
     {
-        factors.push(format!(
-            "Next best was {} at {} ({}): the move was hard to find.",
-            r.label,
-            r.evaluation.label(),
-            r.outcome.label()
-        ));
+        factors.push(format!("Next best was {} at {} ({}): the move was hard to find.", r.label, r.evaluation.label(), r.outcome.label()));
     }
-    factors.push(format!(
-        "Win probability: best line {}, chosen line {}.",
-        best.outcome.label(),
-        chosen.outcome.label()
-    ));
+    factors.push(format!("Win probability: best line {}, chosen line {}.", best.outcome.label(), chosen.outcome.label()));
     if chosen.principal_variation.len() > 1 {
-        factors.push(format!(
-            "Expected continuation: {}",
-            chosen.principal_variation.join(" > ")
-        ));
+        factors.push(format!("Expected continuation: {}", chosen.principal_variation.join(" > ")));
     }
     factors.extend(tags.iter().cloned());
     DecisionExplanation { summary, factors }
@@ -368,23 +332,12 @@ mod tests {
     use super::*;
 
     fn input(chosen: Evaluation, best: Evaluation, second: Option<Evaluation>) -> ClassifyInput {
-        ClassifyInput {
-            chosen,
-            best,
-            second_best: second,
-            chosen_is_best: chosen == best,
-            obvious: false,
-            scale: 200.0,
-        }
+        ClassifyInput { chosen, best, second_best: second, chosen_is_best: chosen == best, obvious: false, scale: 200.0 }
     }
 
     #[test]
     fn missing_a_forced_win_is_a_blunder() {
-        let (c, _) = classify(input(
-            Evaluation::Heuristic(300),
-            Evaluation::ForcedWin { plies: 3 },
-            Some(Evaluation::Heuristic(300)),
-        ));
+        let (c, _) = classify(input(Evaluation::Heuristic(300), Evaluation::ForcedWin { plies: 3 }, Some(Evaluation::Heuristic(300))));
         assert_eq!(c, MoveClass::Blunder);
     }
 
@@ -415,12 +368,7 @@ mod tests {
         let p = Evaluation::Heuristic(0).win_probability(200.0);
         assert!((p.value - 0.5).abs() < 1e-6);
         assert_eq!(p.basis, ConfidenceBasis::HeuristicEstimate);
-        assert_eq!(
-            Evaluation::ForcedWin { plies: 1 }
-                .win_probability(1.0)
-                .basis,
-            ConfidenceBasis::Exact
-        );
+        assert_eq!(Evaluation::ForcedWin { plies: 1 }.win_probability(1.0).basis, ConfidenceBasis::Exact);
     }
 }
 

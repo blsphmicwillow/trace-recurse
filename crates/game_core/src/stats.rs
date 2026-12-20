@@ -23,13 +23,7 @@ pub struct Metric {
 
 impl Metric {
     pub fn new(name: &str, unit: Unit) -> Self {
-        Self {
-            name: name.to_string(),
-            unit,
-            match_values: Vec::new(),
-            history_sum: 0.0,
-            history_n: 0,
-        }
+        Self { name: name.to_string(), unit, match_values: Vec::new(), history_sum: 0.0, history_n: 0 }
     }
 
     pub fn record(&mut self, v: f32) {
@@ -48,12 +42,7 @@ impl Metric {
         let mean = (n > 0).then(|| self.match_values.iter().sum::<f32>() / n as f32);
         let std_error = (n >= 2).then(|| {
             let m = mean.unwrap_or(0.0);
-            let var = self
-                .match_values
-                .iter()
-                .map(|v| (v - m).powi(2))
-                .sum::<f32>()
-                / (n - 1) as f32;
+            let var = self.match_values.iter().map(|v| (v - m).powi(2)).sum::<f32>() / (n - 1) as f32;
             (var / n as f32).sqrt()
         });
         // Trend within the match: second half mean minus first half mean.
@@ -69,8 +58,7 @@ impl Metric {
             std_error,
             trend,
             observations: n as u32,
-            history_mean: (self.history_n > 0)
-                .then(|| (self.history_sum / self.history_n as f64) as f32),
+            history_mean: (self.history_n > 0).then(|| (self.history_sum / self.history_n as f64) as f32),
             history_observations: self.history_n,
         }
     }

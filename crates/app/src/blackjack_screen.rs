@@ -269,7 +269,8 @@ fn tick(mut bj: ResMut<Bj>, settings: Res<Settings>, time: Res<Time>, sfx: Res<c
     let dt = time.delta_secs() * speed(&test);
     let got: Vec<AiResult> = bj.rx.lock().map(|rx| rx.try_iter().collect()).unwrap_or_default();
     for (token, evs, mc) in got {
-        if token == bj.token && bj.phase == Phase::AiThinking
+        if token == bj.token
+            && bj.phase == Phase::AiThinking
             && let Some(v) = bj.table.view(Who::Ai)
         {
             let choice = ai_choice(&v, &evs, settings.difficulty, bj.seed.rotate_left(token));
@@ -305,7 +306,13 @@ fn tick(mut bj: ResMut<Bj>, settings: Res<Settings>, time: Res<Time>, sfx: Res<c
                 let delta = bj.table.settle();
                 let hand = bj.table.hand_no;
                 bj.results.push((hand, delta));
-                sfx.play(if delta[0] > 0 { Sound::ChipStack } else if delta[0] < 0 { Sound::BallClick } else { Sound::Notify });
+                sfx.play(if delta[0] > 0 {
+                    Sound::ChipStack
+                } else if delta[0] < 0 {
+                    Sound::BallClick
+                } else {
+                    Sound::Notify
+                });
                 bj.phase = Phase::Settled(1.4);
             }
             bj.version += 1;
@@ -356,7 +363,14 @@ fn human_act(bj: &mut Bj, a: Action, sfx: &crate::sound::Sfx) {
     next_turn(bj, sfx);
 }
 
-fn on_action(ev: On<Activate>, actions: Query<&UiAction>, state: Res<State<AppState>>, mut bj: ResMut<Bj>, mut settings: ResMut<Settings>, sfx: Res<crate::sound::Sfx>) {
+fn on_action(
+    ev: On<Activate>,
+    actions: Query<&UiAction>,
+    state: Res<State<AppState>>,
+    mut bj: ResMut<Bj>,
+    mut settings: ResMut<Settings>,
+    sfx: Res<crate::sound::Sfx>,
+) {
     if *state.get() != AppState::Blackjack {
         return;
     }
@@ -395,7 +409,13 @@ fn keys(keys: Res<ButtonInput<KeyCode>>, mut bj: ResMut<Bj>, settings: Res<Setti
         bj.view = nav.apply(bj.view, bj.decisions.len());
         bj.version += 1;
     }
-    let shortcuts = [(KeyCode::KeyH, Action::Hit), (KeyCode::KeyS, Action::Stand), (KeyCode::KeyD, Action::Double), (KeyCode::KeyP, Action::Split), (KeyCode::KeyR, Action::Surrender)];
+    let shortcuts = [
+        (KeyCode::KeyH, Action::Hit),
+        (KeyCode::KeyS, Action::Stand),
+        (KeyCode::KeyD, Action::Double),
+        (KeyCode::KeyP, Action::Split),
+        (KeyCode::KeyR, Action::Surrender),
+    ];
     for (k, a) in shortcuts {
         if keys.just_pressed(k) {
             human_act(&mut bj, a, &sfx);
@@ -424,13 +444,17 @@ struct Slot;
 fn spawn(mut commands: Commands, mut bj: ResMut<Bj>) {
     bj.version += 1;
     let content = crate::screen_root(&mut commands, AppState::Blackjack);
-    let left = commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(20), flex_grow: 1.0, min_width: px(0), ..default() }, ChildOf(content))).id();
+    let left =
+        commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(20), flex_grow: 1.0, min_width: px(0), ..default() }, ChildOf(content))).id();
     let board = commands
         .spawn((
             card(),
             ChildOf(left),
             children![
-                (Node { justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::Center, ..default() }, children![mono("Blackjack", 13.0, MUTED), icon_button(UiAction::NewGame, icons::REFRESH)]),
+                (
+                    Node { justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::Center, ..default() },
+                    children![mono("Blackjack", 13.0, MUTED), icon_button(UiAction::NewGame, icons::REFRESH)]
+                ),
                 (mono("", 12.0, MUTED), StatusText),
             ],
         ))
@@ -439,7 +463,18 @@ fn spawn(mut commands: Commands, mut bj: ResMut<Bj>) {
         n.flex_grow = 1.0;
         n.min_height = px(0);
     });
-    commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(18), flex_grow: 1.0, justify_content: JustifyContent::Center, align_items: AlignItems::Center, ..default() }, TableRoot, ChildOf(board)));
+    commands.spawn((
+        Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: px(18),
+            flex_grow: 1.0,
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
+            ..default()
+        },
+        TableRoot,
+        ChildOf(board),
+    ));
     let bottom = commands.spawn((Node { column_gap: px(20), height: px(240), flex_shrink: 0.0, ..default() }, ChildOf(left))).id();
     let hist = commands.spawn((history_panel(), ChildOf(bottom))).id();
     commands.entity(hist).entry::<Node>().and_modify(|mut n| {
@@ -448,7 +483,8 @@ fn spawn(mut commands: Commands, mut bj: ResMut<Bj>) {
     });
     commands.spawn((card(), StatsRoot, ChildOf(bottom))).entry::<Node>().and_modify(|mut n| n.width = px(420));
 
-    let right = commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(18), width: px(520), flex_shrink: 0.0, ..default() }, ChildOf(content))).id();
+    let right =
+        commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(18), width: px(520), flex_shrink: 0.0, ..default() }, ChildOf(content))).id();
     commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(10), min_height: px(150), ..default() }, HeroRoot, ChildOf(right)));
     commands.spawn((card(), AnalysisRoot, ChildOf(right))).entry::<Node>().and_modify(|mut n| {
         n.flex_grow = 1.0;
@@ -464,19 +500,39 @@ fn spawn(mut commands: Commands, mut bj: ResMut<Bj>) {
 fn card_face(c: Option<Card>) -> impl Bundle {
     let red = c.is_some_and(|c| matches!(suit(c), 1 | 2));
     let color = if red { RED } else { CARD };
-    let (rank, glyph) = c.map_or((String::new(), String::new()), |c| (rank_name(c).to_string(), ["\u{2660}", "\u{2665}", "\u{2666}", "\u{2663}"][suit(c)].to_string()));
+    let (rank, glyph) =
+        c.map_or((String::new(), String::new()), |c| (rank_name(c).to_string(), ["\u{2660}", "\u{2665}", "\u{2666}", "\u{2663}"][suit(c)].to_string()));
     (
-        Node { width: px(62), height: px(88), flex_direction: FlexDirection::Column, justify_content: JustifyContent::SpaceBetween, padding: UiRect::all(px(7)), border_radius: BorderRadius::all(px(10)), ..default() },
+        Node {
+            width: px(62),
+            height: px(88),
+            flex_direction: FlexDirection::Column,
+            justify_content: JustifyContent::SpaceBetween,
+            padding: UiRect::all(px(7)),
+            border_radius: BorderRadius::all(px(10)),
+            ..default()
+        },
         BackgroundColor(if c.is_some() { Color::WHITE } else { CARD_LIGHT }),
-        children![
-            strong(rank, 20.0, color),
-            (Node { align_self: AlignSelf::FlexEnd, ..default() }, children![chess_glyph_str(glyph, 24.0, color)]),
-        ],
+        children![strong(rank, 20.0, color), (Node { align_self: AlignSelf::FlexEnd, ..default() }, children![chess_glyph_str(glyph, 24.0, color)]),],
     )
 }
 
 fn spawn_hand(commands: &mut Commands, parent: Entity, cards: &[Card], hidden_from: Option<usize>, label: String, active: bool) {
-    let col = commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(8), align_items: AlignItems::Center, padding: UiRect::all(px(8)), border: UiRect::all(px(2)), border_radius: BorderRadius::all(px(16)), ..default() }, BorderColor::all(if active { Color::WHITE } else { Color::NONE }), ChildOf(parent))).id();
+    let col = commands
+        .spawn((
+            Node {
+                flex_direction: FlexDirection::Column,
+                row_gap: px(8),
+                align_items: AlignItems::Center,
+                padding: UiRect::all(px(8)),
+                border: UiRect::all(px(2)),
+                border_radius: BorderRadius::all(px(16)),
+                ..default()
+            },
+            BorderColor::all(if active { Color::WHITE } else { Color::NONE }),
+            ChildOf(parent),
+        ))
+        .id();
     let row = commands.spawn((Node { column_gap: px(8), ..default() }, ChildOf(col))).id();
     for (i, &c) in cards.iter().enumerate() {
         let shown = hidden_from.is_none_or(|h| i < h);
@@ -620,7 +676,18 @@ fn rebuild(
         let live_ai = matches!(bj.phase, Phase::AiShow(_)).then_some(()).and(bj.pending.as_ref());
         if let (Some((evs, mc, choice)), Some(v)) = (live_ai, t.view(Who::Ai)) {
             commands.spawn((card_header("AI candidates", Slot), ChildOf(e)));
-            commands.spawn((text(format!("AI holds {} vs dealer {}. Exact EV per unit bet, with a Monte Carlo check (95% interval).", blackjack::total(&v.cards), rank_name(v.up)), 13.0, MUTED), ChildOf(e)));
+            commands.spawn((
+                text(
+                    format!(
+                        "AI holds {} vs dealer {}. Exact EV per unit bet, with a Monte Carlo check (95% interval).",
+                        blackjack::total(&v.cards),
+                        rank_name(v.up)
+                    ),
+                    13.0,
+                    MUTED,
+                ),
+                ChildOf(e),
+            ));
             let best = evs.iter().copied().max_by(|a, b| a.1.total_cmp(&b.1)).map(|x| x.0);
             for &(a, dp) in evs {
                 ev_row(&mut commands, e, a.name(), dp, mc.iter().find(|x| x.0 == a).map(|x| x.1), a == *choice, Some(a) == best);
@@ -640,21 +707,36 @@ fn rebuild(
             commands.spawn((
                 Node { column_gap: px(10), align_items: AlignItems::Center, ..default() },
                 ChildOf(e),
-                children![strong(d.class.name(), 24.0, class_color(d.class)), text(format!("{who}: {} on {} vs {}, hand {}", d.action.name(), blackjack::total(&d.cards), rank_name(d.up), d.hand_no), 14.0, MUTED)],
+                children![
+                    strong(d.class.name(), 24.0, class_color(d.class)),
+                    text(format!("{who}: {} on {} vs {}, hand {}", d.action.name(), blackjack::total(&d.cards), rank_name(d.up), d.hand_no), 14.0, MUTED)
+                ],
             ));
             let (best, best_ev) = d.best();
             for &(a, dp) in &d.evs {
                 ev_row(&mut commands, e, a.name(), dp, d.mc.iter().find(|x| x.0 == a).map(|x| x.1), a == d.action, a == best);
             }
             let note = if d.basic != best {
-                format!("This shoe changed the answer: basic strategy says {}, the remaining cards (true count {:+.1}) favour {} by {:.3}.", d.basic.name(), d.true_count, best.name(), best_ev - d.ev_of(d.basic))
+                format!(
+                    "This shoe changed the answer: basic strategy says {}, the remaining cards (true count {:+.1}) favour {} by {:.3}.",
+                    d.basic.name(),
+                    d.true_count,
+                    best.name(),
+                    best_ev - d.ev_of(d.basic)
+                )
             } else {
-                format!("Lost {:.3} units against the best play. Basic strategy agrees with the shoe here. No opponent model applies: the dealer follows fixed rules.", d.loss)
+                format!(
+                    "Lost {:.3} units against the best play. Basic strategy agrees with the shoe here. No opponent model applies: the dealer follows fixed rules.",
+                    d.loss
+                )
             };
             commands.spawn((text(note, 12.0, MUTED), ChildOf(e)));
         } else {
             commands.spawn((card_header("Decision analysis", Slot), ChildOf(e)));
-            commands.spawn((text("Each decision is valued after you make it. Turn on the AI seat to watch it weigh its options before acting.", 13.0, MUTED), ChildOf(e)));
+            commands.spawn((
+                text("Each decision is valued after you make it. Turn on the AI seat to watch it weigh its options before acting.", 13.0, MUTED),
+                ChildOf(e),
+            ));
         }
     }
 
@@ -663,10 +745,22 @@ fn rebuild(
         commands.spawn((card_header("Shoe", Slot), ChildOf(e)));
         let unseen = t.unseen();
         let tc = blackjack::true_count(&unseen);
-        commands.spawn((text(format!("{} cards left  /  true count {tc:+.1}  /  ten-valued {:.1}%", t.cards_left(), 100.0 * unseen[9] as f32 / unseen.iter().sum::<u16>().max(1) as f32), 13.0, MUTED), ChildOf(e)));
+        commands.spawn((
+            text(
+                format!(
+                    "{} cards left  /  true count {tc:+.1}  /  ten-valued {:.1}%",
+                    t.cards_left(),
+                    100.0 * unseen[9] as f32 / unseen.iter().sum::<u16>().max(1) as f32
+                ),
+                13.0,
+                MUTED,
+            ),
+            ChildOf(e),
+        ));
         if !t.dealer.is_empty() && !t.hole_revealed {
             let d = ev::dealer_dist(value(t.dealer[0]), &ev::probs(&unseen));
-            commands.spawn((text(format!("Dealer with {} up busts {:.0}% of the time from here.", rank_name(t.dealer[0]), d[5] * 100.0), 13.0, MUTED), ChildOf(e)));
+            commands
+                .spawn((text(format!("Dealer with {} up busts {:.0}% of the time from here.", rank_name(t.dealer[0]), d[5] * 100.0), 13.0, MUTED), ChildOf(e)));
         }
     }
 
@@ -678,7 +772,11 @@ fn rebuild(
             let value = s.match_mean.map_or("-".into(), |v| format!("{v:.0}%"));
             let earlier = s.history_mean.map_or(String::new(), |h| format!("  /  earlier {h:.0}% n={}", s.history_observations));
             let low = if s.insufficient() { " low data" } else { "" };
-            commands.spawn((Node { justify_content: JustifyContent::SpaceBetween, ..default() }, ChildOf(e), children![text(metric.name.clone(), 13.0, TEXT), mono(format!("{value}  n={}{low}{earlier}", s.observations), 10.0, MUTED)]));
+            commands.spawn((
+                Node { justify_content: JustifyContent::SpaceBetween, ..default() },
+                ChildOf(e),
+                children![text(metric.name.clone(), 13.0, TEXT), mono(format!("{value}  n={}{low}{earlier}", s.observations), 10.0, MUTED)],
+            ));
         }
     }
 
@@ -686,13 +784,24 @@ fn rebuild(
         let entries: Vec<HistoryEntry> = bj
             .decisions
             .iter()
-            .map(|d| HistoryEntry { label: format!("{}v{} {}", blackjack::total(&d.cards), rank_name(d.up), d.action.name()), by_human: d.who == Who::Human, class: Some(d.class), human_win: Some(d.share) })
+            .map(|d| HistoryEntry {
+                label: format!("{}v{} {}", blackjack::total(&d.cards), rank_name(d.up), d.action.name()),
+                by_human: d.who == Who::Human,
+                class: Some(d.class),
+                human_win: Some(d.share),
+            })
             .collect();
         history_ui::rebuild(&mut commands, e, &entries, bj.view, true);
     }
 }
 
-fn update_toggles(settings: Res<Settings>, bj: Res<Bj>, mut captions: Query<(&ToggleCaption, &mut Text)>, mut toggles: Query<(&UiAction, &Children, &mut BackgroundColor), With<Toggle>>, mut icon_colors: Query<&mut TextColor, Without<ToggleCaption>>) {
+fn update_toggles(
+    settings: Res<Settings>,
+    bj: Res<Bj>,
+    mut captions: Query<(&ToggleCaption, &mut Text)>,
+    mut toggles: Query<(&UiAction, &Children, &mut BackgroundColor), With<Toggle>>,
+    mut icon_colors: Query<&mut TextColor, Without<ToggleCaption>>,
+) {
     for (cap, mut t) in &mut captions {
         let s = match cap.0 {
             UiAction::CycleDifficulty => settings.difficulty.name().to_uppercase(),
@@ -721,7 +830,15 @@ fn update_toggles(settings: Res<Settings>, bj: Res<Bj>, mut captions: Query<(&To
 
 /// Self-test: versus mode, the bot plays the exact best action; screenshots mid-match,
 /// at the end and while reviewing.
-fn self_test(mut commands: Commands, mut t: ResMut<crate::turn_screen::SelfTest>, mut bj: ResMut<Bj>, settings: Res<Settings>, sfx: Res<crate::sound::Sfx>, time: Res<Time>, mut exit: MessageWriter<AppExit>) {
+fn self_test(
+    mut commands: Commands,
+    mut t: ResMut<crate::turn_screen::SelfTest>,
+    mut bj: ResMut<Bj>,
+    settings: Res<Settings>,
+    sfx: Res<crate::sound::Sfx>,
+    time: Res<Time>,
+    mut exit: MessageWriter<AppExit>,
+) {
     use bevy::render::view::screenshot::{Screenshot, save_to_disk};
     t.timer += time.delta_secs();
     let dir = t.dir.clone();

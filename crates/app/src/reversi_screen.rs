@@ -81,7 +81,14 @@ impl TurnGame for Board {
                         Disc(sq as u8),
                         UiTransform::default(),
                         Pickable::IGNORE,
-                        Node { width: px(CELL - 14.0), height: px(CELL - 14.0), border: UiRect::all(px(3)), border_radius: BorderRadius::MAX, position_type: PositionType::Absolute, ..default() },
+                        Node {
+                            width: px(CELL - 14.0),
+                            height: px(CELL - 14.0),
+                            border: UiRect::all(px(3)),
+                            border_radius: BorderRadius::MAX,
+                            position_type: PositionType::Absolute,
+                            ..default()
+                        },
                         BackgroundColor(Color::NONE),
                         BorderColor::all(Color::NONE),
                     ),
@@ -102,7 +109,14 @@ struct Disc(u8);
 #[derive(Component)]
 struct CellEval(u8);
 
-fn on_cell(ev: On<Activate>, actions: Query<&UiAction>, mut m: ResMut<Match<Board>>, worker: Res<Worker<Board>>, sfx: Res<crate::sound::Sfx>, state: Res<State<AppState>>) {
+fn on_cell(
+    ev: On<Activate>,
+    actions: Query<&UiAction>,
+    mut m: ResMut<Match<Board>>,
+    worker: Res<Worker<Board>>,
+    sfx: Res<crate::sound::Sfx>,
+    state: Res<State<AppState>>,
+) {
     if *state.get() != AppState::Reversi {
         return;
     }

@@ -177,9 +177,9 @@ fn spawn_overlay(mut commands: Commands) {
             (
                 Node { height: px(40), align_items: AlignItems::FlexEnd, column_gap: px(1), ..default() },
                 Pickable::IGNORE,
-                Children::spawn(SpawnIter((0..BARS).map(|i| {
-                    (FrameBar(i), Node { width: px(2), height: px(1), ..default() }, BackgroundColor(MUTED), Pickable::IGNORE)
-                }))),
+                Children::spawn(SpawnIter(
+                    (0..BARS).map(|i| { (FrameBar(i), Node { width: px(2), height: px(1), ..default() }, BackgroundColor(MUTED), Pickable::IGNORE) })
+                )),
             ),
         ],
     ));
@@ -213,7 +213,8 @@ fn update_overlay(
         *since = 0.0;
         if let Ok(mut t) = text.single_mut() {
             let ft = stats.times.back().copied().unwrap_or(0.0) * 1000.0;
-            let physics = air.as_ref().map_or("n/a (no physics on this screen)".to_string(), |a| format!("{:.2} ms ({} steps)", a.physics_ms, a.steps_last_frame));
+            let physics =
+                air.as_ref().map_or("n/a (no physics on this screen)".to_string(), |a| format!("{:.2} ms ({} steps)", a.physics_ms, a.steps_last_frame));
             t.0 = format!(
                 "FPS        {:>6.1}\nframe      {:>6.2} ms\n1% low     {:>6.1} fps\nCPU/GPU    not measured (needs render diagnostics)\nphysics    {physics}\nAI search  {} ms, {} positions, {} candidates\nbg tasks   {}\nentities   {}\nvsync {}  cap {}\naudio      {}",
                 stats.fps(),

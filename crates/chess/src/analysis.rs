@@ -4,9 +4,7 @@
 use crate::eval::{WIN_SCALE, material_eval, qsearch};
 use crate::{Color, Move, Position};
 use baseline_ai::{Limits, Searcher};
-use game_core::analysis::{
-    BehaviouralObservation, ClassifyInput, Evaluation, MoveAnalysis, classify, explain,
-};
+use game_core::analysis::{BehaviouralObservation, ClassifyInput, Evaluation, MoveAnalysis, classify, explain};
 use game_core::{GameKind, Seat};
 use std::sync::atomic::AtomicBool;
 
@@ -35,37 +33,22 @@ pub fn centipawn_loss(a: &MoveAnalysis) -> f32 {
     (as_centipawns(a.best) - as_centipawns(a.chosen)).max(0) as f32
 }
 
-pub fn analyse_move(
-    before: &Position,
-    m: Move,
-    decision_time_ms: u64,
-    limits: Limits,
-) -> (MoveAnalysis, Vec<BehaviouralObservation>) {
+pub fn analyse_move(before: &Position, m: Move, decision_time_ms: u64, limits: Limits) -> (MoveAnalysis, Vec<BehaviouralObservation>) {
     let stop = AtomicBool::new(false);
-    let result = Searcher::<Position>::new(18)
-        .search(before, limits, &stop, WIN_SCALE, |_| {})
-        .expect("analyse_move called on a finished position");
+    let result = Searcher::<Position>::new(18).search(before, limits, &stop, WIN_SCALE, |_| {}).expect("analyse_move called on a finished position");
     let ranked = &result.progress.ranked;
     let best = &ranked[0];
     let chosen = ranked.iter().find(|c| c.action_id == m.id()).expect("chosen move was legal");
     let chosen_is_best = chosen.action_id == best.action_id || chosen.standard_score == best.standard_score;
     let second_best = ranked.iter().find(|c| c.action_id != best.action_id).map(|c| c.evaluation);
-    let (class, loss) = classify(ClassifyInput {
-        chosen: chosen.evaluation,
-        best: best.evaluation,
-        second_best,
-        chosen_is_best,
-        obvious: ranked.len() == 1,
-        scale: WIN_SCALE,
-    });
+    let (class, loss) =
+        classify(ClassifyInput { chosen: chosen.evaluation, best: best.evaluation, second_best, chosen_is_best, obvious: ranked.len() == 1, scale: WIN_SCALE });
 
     let after = before.after_move(m);
     let mut tags = Vec::new();
     let mut obs = Vec::new();
     let ply = before.ply();
-    let mut observe = |feature: &str, value: f32| {
-        obs.push(BehaviouralObservation { game: GameKind::Chess, ply, feature: feature.into(), value })
-    };
+    let mut observe = |feature: &str, value: f32| obs.push(BehaviouralObservation { game: GameKind::Chess, ply, feature: feature.into(), value });
     if let Evaluation::ForcedWin { plies } = best.evaluation
         && !matches!(chosen.evaluation, Evaluation::ForcedWin { .. })
     {

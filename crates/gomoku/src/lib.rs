@@ -198,10 +198,12 @@ impl Board {
     }
     fn near(&self, i: usize) -> bool {
         let (r, c) = ((i / N) as i32, (i % N) as i32);
-        (-2..=2).any(|dr| (-2..=2).any(|dc| {
-            let (rr, cc) = (r + dr, c + dc);
-            (0..N as i32).contains(&rr) && (0..N as i32).contains(&cc) && self.cells[(rr * N as i32 + cc) as usize] != 0
-        }))
+        (-2..=2).any(|dr| {
+            (-2..=2).any(|dc| {
+                let (rr, cc) = (r + dr, c + dc);
+                (0..N as i32).contains(&rr) && (0..N as i32).contains(&cc) && self.cells[(rr * N as i32 + cc) as usize] != 0
+            })
+        })
     }
 }
 

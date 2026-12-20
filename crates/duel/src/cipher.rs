@@ -2,8 +2,8 @@
 //! prediction of the other's symbol. A correct prediction scores 1; escaping the
 //! opponent's prediction scores 1. Twenty rounds.
 
-use crate::model::{Model, Seq};
 use crate::Duel;
+use crate::model::{Model, Seq};
 use game_core::{GameKind, Seat};
 
 pub const SYMBOLS: [&str; 4] = ["Circle", "Square", "Diamond", "Ring"];

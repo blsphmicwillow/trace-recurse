@@ -191,7 +191,8 @@ struct Slot;
 fn spawn<G: DuelScreen>(mut commands: Commands, mut m: ResMut<DuelMatch<G>>) {
     m.version += 1;
     let content = crate::screen_root(&mut commands, G::STATE);
-    let left = commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(20), flex_grow: 1.0, min_width: px(0), ..default() }, ChildOf(content))).id();
+    let left =
+        commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(20), flex_grow: 1.0, min_width: px(0), ..default() }, ChildOf(content))).id();
     let board = commands
         .spawn((
             card(),
@@ -209,7 +210,18 @@ fn spawn<G: DuelScreen>(mut commands: Commands, mut m: ResMut<DuelMatch<G>>) {
         n.flex_grow = 1.0;
         n.min_height = px(0);
     });
-    commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(14), flex_grow: 1.0, justify_content: JustifyContent::Center, align_items: AlignItems::Center, ..default() }, InputRoot, ChildOf(board)));
+    commands.spawn((
+        Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: px(14),
+            flex_grow: 1.0,
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
+            ..default()
+        },
+        InputRoot,
+        ChildOf(board),
+    ));
     let bottom = commands.spawn((Node { column_gap: px(20), height: px(240), flex_shrink: 0.0, ..default() }, ChildOf(left))).id();
     let hist = commands.spawn((history_panel(), ChildOf(bottom))).id();
     commands.entity(hist).entry::<Node>().and_modify(|mut n| {
@@ -220,7 +232,8 @@ fn spawn<G: DuelScreen>(mut commands: Commands, mut m: ResMut<DuelMatch<G>>) {
         n.width = px(420);
     });
 
-    let right = commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(18), width: px(520), flex_shrink: 0.0, ..default() }, ChildOf(content))).id();
+    let right =
+        commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(18), width: px(520), flex_shrink: 0.0, ..default() }, ChildOf(content))).id();
     commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(10), min_height: px(150), ..default() }, HeroRoot, ChildOf(right)));
     commands.spawn((card(), PredRoot, ChildOf(right))).entry::<Node>().and_modify(|mut n| {
         n.flex_grow = 1.0;
@@ -380,7 +393,10 @@ fn bar(label: String, p: f32, hi: bool) -> impl Bundle {
             (
                 Node { height: px(6), border_radius: BorderRadius::MAX, ..default() },
                 BackgroundColor(INSET),
-                children![(Node { width: percent(p.clamp(0.0, 1.0) * 100.0), height: percent(100), border_radius: BorderRadius::MAX, ..default() }, BackgroundColor(if hi { TEXT } else { FAINT }))],
+                children![(
+                    Node { width: percent(p.clamp(0.0, 1.0) * 100.0), height: percent(100), border_radius: BorderRadius::MAX, ..default() },
+                    BackgroundColor(if hi { TEXT } else { FAINT })
+                )],
             ),
         ],
     )
@@ -485,7 +501,11 @@ fn rebuild<G: DuelScreen>(
         let conf = if n == 0 {
             "No rounds observed yet.".to_string()
         } else {
-            let c = ConfidenceEstimate { kind: ConfidenceKind::BehaviouralPrediction, value: hits as f32 / n as f32, basis: ConfidenceBasis::Sampled { samples: n } };
+            let c = ConfidenceEstimate {
+                kind: ConfidenceKind::BehaviouralPrediction,
+                value: hits as f32 / n as f32,
+                basis: ConfidenceBasis::Sampled { samples: n },
+            };
             format!("Model hit rate {} over the last {n} rounds; chance is {:.0}%.", c.label(), m.brain.chance(&m.g) * 100.0)
         };
         commands.spawn((text(conf, 12.0, MUTED), ChildOf(e)));
@@ -518,7 +538,10 @@ fn rebuild<G: DuelScreen>(
                     ),
                     ChildOf(e),
                 ));
-                commands.spawn((text(format!("AI: {} with {} (in hindsight, best was {}).", r.ai.class.name(), r.before.label(r.a), r.ai.best_label), 12.0, MUTED), ChildOf(e)));
+                commands.spawn((
+                    text(format!("AI: {} with {} (in hindsight, best was {}).", r.ai.class.name(), r.before.label(r.a), r.ai.best_label), 12.0, MUTED),
+                    ChildOf(e),
+                ));
             }
         }
     }
@@ -588,7 +611,14 @@ fn update_toggles<G: DuelScreen>(
     }
 }
 
-fn self_test<G: DuelScreen>(mut commands: Commands, mut t: ResMut<crate::turn_screen::SelfTest>, mut m: ResMut<DuelMatch<G>>, sfx: Res<crate::sound::Sfx>, time: Res<Time>, mut exit: MessageWriter<AppExit>) {
+fn self_test<G: DuelScreen>(
+    mut commands: Commands,
+    mut t: ResMut<crate::turn_screen::SelfTest>,
+    mut m: ResMut<DuelMatch<G>>,
+    sfx: Res<crate::sound::Sfx>,
+    time: Res<Time>,
+    mut exit: MessageWriter<AppExit>,
+) {
     use bevy::render::view::screenshot::{Screenshot, save_to_disk};
     t.timer += time.delta_secs();
     let dir = t.dir.clone();
@@ -641,7 +671,17 @@ fn choice_button(action: UiAction, selected: bool, w: f32, h: f32) -> impl Bundl
         Button,
         Hovered::default(),
         action,
-        Node { width: px(w), height: px(h), flex_direction: FlexDirection::Column, row_gap: px(8), justify_content: JustifyContent::Center, align_items: AlignItems::Center, border_radius: BorderRadius::all(px(22)), border: UiRect::all(px(2)), ..default() },
+        Node {
+            width: px(w),
+            height: px(h),
+            flex_direction: FlexDirection::Column,
+            row_gap: px(8),
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
+            border_radius: BorderRadius::all(px(22)),
+            border: UiRect::all(px(2)),
+            ..default()
+        },
         BackgroundColor(if selected { CARD_LIGHT } else { HOLE }),
         BorderColor::all(if selected { Color::WHITE } else { Color::NONE }),
     )
@@ -697,7 +737,11 @@ impl DuelScreen for Rps {
     fn spawn_input(&self, commands: &mut Commands, parent: Entity, _: &[u8]) {
         let row = commands.spawn((Node { column_gap: px(20), ..default() }, ChildOf(parent))).id();
         for (i, name) in NAMES.iter().enumerate() {
-            commands.spawn((choice_button(UiAction::DuelPick(0, i as u8), false, 190.0, 190.0), ChildOf(row), children![strong(*name, 26.0, TEXT), mono(format!("{}", i + 1), 11.0, FAINT)]));
+            commands.spawn((
+                choice_button(UiAction::DuelPick(0, i as u8), false, 190.0, 190.0),
+                ChildOf(row),
+                children![strong(*name, 26.0, TEXT), mono(format!("{}", i + 1), 11.0, FAINT)],
+            ));
         }
     }
     fn prediction_bars(&self, b: &RpsModel) -> Vec<(String, f32)> {
@@ -744,7 +788,11 @@ impl DuelScreen for Cipher {
             let row = commands.spawn((Node { column_gap: px(16), ..default() }, ChildOf(parent))).id();
             for s in 0..4u8 {
                 let sel = d[g as usize] == s;
-                commands.spawn((choice_button(UiAction::DuelPick(g, s), sel, 110.0, 110.0), ChildOf(row), children![symbol(s, 40.0, if sel { CARD } else { TEXT }), mono(SYMBOLS[s as usize], 10.0, if sel { CARD } else { FAINT })]));
+                commands.spawn((
+                    choice_button(UiAction::DuelPick(g, s), sel, 110.0, 110.0),
+                    ChildOf(row),
+                    children![symbol(s, 40.0, if sel { CARD } else { TEXT }), mono(SYMBOLS[s as usize], 10.0, if sel { CARD } else { FAINT })],
+                ));
             }
         }
         commands.spawn((lock_in(self.draft_action(d).is_some()), ChildOf(parent)));

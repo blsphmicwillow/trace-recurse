@@ -25,21 +25,62 @@ macro_rules! sounds {
 
 sounds!(
     // Interface
-    UiHover, UiClick, ToggleOn, ToggleOff, Navigate, Notify, Error, MatchStart, Victory, Defeat,
+    UiHover,
+    UiClick,
+    ToggleOn,
+    ToggleOff,
+    Navigate,
+    Notify,
+    Error,
+    MatchStart,
+    Victory,
+    Defeat,
     // Chess
-    PieceSelect, PiecePlace, PieceCapture, Castle, Promotion, Check, Checkmate,
+    PieceSelect,
+    PiecePlace,
+    PieceCapture,
+    Castle,
+    Promotion,
+    Check,
+    Checkmate,
     // Billiards
-    CueStrike, BallClick, Cushion, Rolling, Pocket, Foul,
+    CueStrike,
+    BallClick,
+    Cushion,
+    Rolling,
+    Pocket,
+    Foul,
     // Connect Four
-    ColumnSelect, DiscFall, DiscLand, ConnectWin,
+    ColumnSelect,
+    DiscFall,
+    DiscLand,
+    ConnectWin,
     // Air hockey
-    PaddleHit, WallHit, Whoosh, Goal, CountdownBeep, CountdownGo,
+    PaddleHit,
+    WallHit,
+    Whoosh,
+    Goal,
+    CountdownBeep,
+    CountdownGo,
     // Cards and chips
-    CardDeal, CardFlip, ChipStack,
+    CardDeal,
+    CardFlip,
+    ChipStack,
     // AI identity
-    AiSearchStart, AiSearchDone, AiBestCandidate, AiPattern, AiExperiment,
+    AiSearchStart,
+    AiSearchDone,
+    AiBestCandidate,
+    AiPattern,
+    AiExperiment,
     // Move classifications
-    ClassBrilliant, ClassGreat, ClassBest, ClassExcellent, ClassGood, ClassInaccuracy, ClassMistake, ClassBlunder,
+    ClassBrilliant,
+    ClassGreat,
+    ClassBest,
+    ClassExcellent,
+    ClassGood,
+    ClassInaccuracy,
+    ClassMistake,
+    ClassBlunder,
 );
 
 impl Sound {
@@ -119,10 +160,7 @@ fn notes(freqs: &[f32], step: f32, len: f32, gain: f32) -> Vec<Tone> {
         .enumerate()
         .flat_map(|(i, &hz)| {
             let at = i as f32 * step;
-            [
-                tone(Triangle, hz, 0.004, len, 0.06, gain).at(at),
-                tone(Square, hz, 0.004, len, 0.05, gain * 0.18).filter(LowPass, hz * 3.0, 0.7).at(at),
-            ]
+            [tone(Triangle, hz, 0.004, len, 0.06, gain).at(at), tone(Square, hz, 0.004, len, 0.05, gain * 0.18).filter(LowPass, hz * 3.0, 0.7).at(at)]
         })
         .collect()
 }
@@ -176,11 +214,9 @@ pub fn recipe(s: Sound) -> Vec<Tone> {
             tone(Square, 988.0, 0.002, 0.035, 0.03, 0.22).filter(LowPass, 2600.0, 1.2),
             tone(Square, 988.0, 0.002, 0.035, 0.03, 0.22).filter(LowPass, 2600.0, 1.2).at(0.09),
         ],
-        Checkmate => vec![
-            tone(Sine, 98.0, 0.005, 0.25, 1.0, 0.55),
-            tone(Sine, 196.0, 0.005, 0.2, 0.8, 0.25).fm(1.0, 0.8),
-            tone(Triangle, 293.7, 0.005, 0.15, 0.6, 0.12),
-        ],
+        Checkmate => {
+            vec![tone(Sine, 98.0, 0.005, 0.25, 1.0, 0.55), tone(Sine, 196.0, 0.005, 0.2, 0.8, 0.25).fm(1.0, 0.8), tone(Triangle, 293.7, 0.005, 0.15, 0.6, 0.12)]
+        }
 
         CueStrike => {
             let mut v = modal(&[(1150.0, 0.03, 0.7), (2400.0, 0.016, 0.35), (420.0, 0.04, 0.4)], f(BandPass, 1800.0, 0.9), 1.0, 0.012);
@@ -197,7 +233,10 @@ pub fn recipe(s: Sound) -> Vec<Tone> {
             }
             v
         }
-        Foul => vec![tone(Square, 660.0, 0.004, 0.08, 0.05, 0.18).filter(LowPass, 1500.0, 0.8), tone(Square, 494.0, 0.004, 0.12, 0.08, 0.18).filter(LowPass, 1200.0, 0.8).at(0.13)],
+        Foul => vec![
+            tone(Square, 660.0, 0.004, 0.08, 0.05, 0.18).filter(LowPass, 1500.0, 0.8),
+            tone(Square, 494.0, 0.004, 0.12, 0.08, 0.18).filter(LowPass, 1200.0, 0.8).at(0.13),
+        ],
 
         ColumnSelect => vec![tick(3600.0, 0.005, 0.3), ping(1900.0, 0.01, 0.12)],
         DiscFall => [0.0, 0.028, 0.061, 0.087, 0.12].iter().enumerate().flat_map(|(i, &t)| shifted(plastic(1.4 + 0.1 * (i % 3) as f32), t, 0.18)).collect(),
@@ -218,7 +257,9 @@ pub fn recipe(s: Sound) -> Vec<Tone> {
         ],
         CardFlip => vec![tick(4200.0, 0.012, 0.5), tick(2400.0, 0.018, 0.4).at(0.03)],
         // Clay chips settling: a few close plastic clicks.
-        ChipStack => [0.0, 0.035, 0.06, 0.09].iter().enumerate().flat_map(|(i, &at)| shifted(plastic(0.82 + 0.05 * i as f32), at, 0.8 - 0.12 * i as f32)).collect(),
+        ChipStack => {
+            [0.0, 0.035, 0.06, 0.09].iter().enumerate().flat_map(|(i, &at)| shifted(plastic(0.82 + 0.05 * i as f32), at, 0.8 - 0.12 * i as f32)).collect()
+        }
         Whoosh => vec![Tone::new(Noise, 1.0, Adsr::tone(0.06, 0.8, 0.12), 0.35).hold(0.08).filter(BandPass, 900.0, 1.6)],
         Goal => vec![
             ping(85.0, 0.35, 0.8).glide(45.0),
@@ -232,10 +273,17 @@ pub fn recipe(s: Sound) -> Vec<Tone> {
         AiSearchStart => vec![ping(440.0, 0.05, 0.28).glide(880.0).fm(0.5, 0.5)],
         AiSearchDone => vec![ping(1320.0, 0.12, 0.22), ping(1980.0, 0.1, 0.12).at(0.04)],
         AiBestCandidate => vec![ping(2637.0, 0.15, 0.1), ping(3951.0, 0.1, 0.04)],
-        AiPattern => vec![tone(Square, 740.0, 0.004, 0.05, 0.04, 0.12).filter(LowPass, 2200.0, 1.5), tone(Square, 1108.7, 0.004, 0.07, 0.06, 0.12).filter(LowPass, 3000.0, 1.5).at(0.09)],
+        AiPattern => vec![
+            tone(Square, 740.0, 0.004, 0.05, 0.04, 0.12).filter(LowPass, 2200.0, 1.5),
+            tone(Square, 1108.7, 0.004, 0.07, 0.06, 0.12).filter(LowPass, 3000.0, 1.5).at(0.09),
+        ],
         AiExperiment => notes(&[1046.5, 1318.5, 1046.5, 1568.0], 0.055, 0.025, 0.18),
 
-        ClassBrilliant => [1568.0, 1975.5, 2637.0].iter().enumerate().flat_map(|(i, &hz)| [ping(hz, 0.25, 0.16).at(i as f32 * 0.06), ping(hz * 2.01, 0.15, 0.05).at(i as f32 * 0.06)]).collect(),
+        ClassBrilliant => [1568.0, 1975.5, 2637.0]
+            .iter()
+            .enumerate()
+            .flat_map(|(i, &hz)| [ping(hz, 0.25, 0.16).at(i as f32 * 0.06), ping(hz * 2.01, 0.15, 0.05).at(i as f32 * 0.06)])
+            .collect(),
         ClassGreat => vec![ping(1318.5, 0.14, 0.2), ping(1760.0, 0.18, 0.2).at(0.08)],
         ClassBest => vec![ping(1760.0, 0.2, 0.2), ping(2640.0, 0.14, 0.07)],
         ClassExcellent => vec![ping(1480.0, 0.12, 0.2)],

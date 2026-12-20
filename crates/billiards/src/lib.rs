@@ -30,14 +30,8 @@ const REST_SPEED: f32 = 2.0;
 /// How strongly follow/draw changes the cue ball after its first contact.
 const SPIN_TRANSFER: f32 = 0.55;
 
-pub const POCKETS: [V2; 6] = [
-    v2(-HALF_W, -HALF_H),
-    v2(0.0, -HALF_H - 4.0),
-    v2(HALF_W, -HALF_H),
-    v2(-HALF_W, HALF_H),
-    v2(0.0, HALF_H + 4.0),
-    v2(HALF_W, HALF_H),
-];
+pub const POCKETS: [V2; 6] =
+    [v2(-HALF_W, -HALF_H), v2(0.0, -HALF_H - 4.0), v2(HALF_W, -HALF_H), v2(-HALF_W, HALF_H), v2(0.0, HALF_H + 4.0), v2(HALF_W, HALF_H)];
 pub const POCKET_NAMES: [&str; 6] = ["top-left corner", "top side", "top-right corner", "bottom-left corner", "bottom side", "bottom-right corner"];
 
 pub fn pocket_radius(p: usize) -> f32 {
@@ -87,9 +81,22 @@ pub struct Ball {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Event {
     /// Two balls collided; `impulse` is the exchanged normal speed.
-    Hit { a: usize, b: usize, impulse: f32, pos: V2 },
-    Cushion { ball: usize, speed: f32, pos: V2 },
-    Pocket { ball: usize, pocket: usize, speed: f32 },
+    Hit {
+        a: usize,
+        b: usize,
+        impulse: f32,
+        pos: V2,
+    },
+    Cushion {
+        ball: usize,
+        speed: f32,
+        pos: V2,
+    },
+    Pocket {
+        ball: usize,
+        pocket: usize,
+        speed: f32,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -413,7 +420,9 @@ impl Game {
         }
         // Group assignment: first legally pocketed coloured ball after the break.
         let mut assigned_now = false;
-        if self.groups.is_none() && !was_break && fouls.is_empty()
+        if self.groups.is_none()
+            && !was_break
+            && fouls.is_empty()
             && let Some(g) = log.pocketed.iter().find_map(|&b| Group::of(b))
         {
             self.groups = Some(if shooter == 0 { [g, g.other()] } else { [g.other(), g] });
@@ -449,7 +458,17 @@ impl Game {
         if assigned_now && let Some(g) = self.group_of(shooter) {
             summary.push_str(&format!(" Takes {}.", g.name()));
         }
-        ShotResult { shooter, first_hit: log.first_hit, pocketed: log.pocketed.clone(), fouls, own_pocketed: own, groups_assigned_now: assigned_now, keeps_turn, winner, summary }
+        ShotResult {
+            shooter,
+            first_hit: log.first_hit,
+            pocketed: log.pocketed.clone(),
+            fouls,
+            own_pocketed: own,
+            groups_assigned_now: assigned_now,
+            keeps_turn,
+            winner,
+            summary,
+        }
     }
 
     /// Play a shot to completion (no animation); used by the AI and analysis.

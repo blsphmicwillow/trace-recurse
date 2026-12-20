@@ -34,8 +34,7 @@ impl TurnGame for Position {
     const STATE: AppState = AppState::Chess;
     const TITLE: &'static str = "Chess";
     const WIN_SCALE: f32 = WIN_SCALE;
-    const FEATURES: &'static [(&'static str, &'static str)] =
-        &[("material_safe", "Material safety"), ("capture", "Capture rate"), ("check", "Check rate")];
+    const FEATURES: &'static [(&'static str, &'static str)] = &[("material_safe", "Material safety"), ("capture", "Capture rate"), ("check", "Check rate")];
     const MISTAKE_PREFIXES: &'static [&'static str] = &["Missed", "Allows"];
     const SELFTEST_DEPTH: u32 = 2;
     const SELFTEST_MOVES: usize = 16;
@@ -67,10 +66,7 @@ impl TurnGame for Position {
     }
     fn rating(cpl: &[f32]) -> Option<String> {
         Some(match estimate_elo(cpl) {
-            Ok(e) => format!(
-                "~{} Elo (range {}-{}) from {} moves, avg loss {:.0} cp. Rough estimate, not calibrated.",
-                e.elo, e.low, e.high, e.moves, e.acpl
-            ),
+            Ok(e) => format!("~{} Elo (range {}-{}) from {} moves, avg loss {:.0} cp. Rough estimate, not calibrated.", e.elo, e.low, e.high, e.moves, e.acpl),
             Err(needed) => format!("Needs {needed} more analysed moves (minimum {ELO_MIN_MOVES})."),
         })
     }
@@ -139,20 +135,10 @@ fn spawn_chess_board(commands: &mut Commands, parent: Entity) {
                 (
                     TargetDot(i),
                     Pickable::IGNORE,
-                    Node {
-                        position_type: PositionType::Absolute,
-                        width: px(14),
-                        height: px(14),
-                        border_radius: BorderRadius::MAX,
-                        ..default()
-                    },
+                    Node { position_type: PositionType::Absolute, width: px(14), height: px(14), border_radius: BorderRadius::MAX, ..default() },
                     BackgroundColor(Color::NONE),
                 ),
-                (
-                    RankTag(i),
-                    mono("", 10.0, TEXT),
-                    Node { position_type: PositionType::Absolute, top: px(2), left: px(4), ..default() },
-                ),
+                (RankTag(i), mono("", 10.0, TEXT), Node { position_type: PositionType::Absolute, top: px(2), left: px(4), ..default() },),
             ],
         ));
     }
@@ -176,13 +162,8 @@ fn spawn_chess_board(commands: &mut Commands, parent: Entity) {
             ));
         }
     }
-    let picker = commands
-        .spawn((
-            PromoPicker,
-            Node { display: Display::None, column_gap: px(8), align_items: AlignItems::Center, ..default() },
-            ChildOf(wrap),
-        ))
-        .id();
+    let picker =
+        commands.spawn((PromoPicker, Node { display: Display::None, column_gap: px(8), align_items: AlignItems::Center, ..default() }, ChildOf(wrap))).id();
     commands.spawn((mono("Promote to", 11.0, MUTED), ChildOf(picker)));
     for (kind, glyph) in [(Kind::Queen, '♛'), (Kind::Rook, '♜'), (Kind::Bishop, '♝'), (Kind::Knight, '♞')] {
         commands.spawn((

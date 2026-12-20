@@ -80,14 +80,7 @@ pub struct SearchOutcome<M> {
 
 impl<G: SearchGame> Searcher<G> {
     pub fn new(tt_bits: u32) -> Self {
-        Self {
-            tt: vec![None; 1 << tt_bits],
-            nodes: 0,
-            start: Instant::now(),
-            deadline_ms: None,
-            aborted: false,
-            allow_abort: false,
-        }
+        Self { tt: vec![None; 1 << tt_bits], nodes: 0, start: Instant::now(), deadline_ms: None, aborted: false, allow_abort: false }
     }
 
     fn slot(&self, key: u64) -> usize {
@@ -96,13 +89,9 @@ impl<G: SearchGame> Searcher<G> {
 
     fn to_eval(score: i32, exact: bool) -> Evaluation {
         if score >= MATE_BOUND {
-            Evaluation::ForcedWin {
-                plies: (WIN - score) as u32,
-            }
+            Evaluation::ForcedWin { plies: (WIN - score) as u32 }
         } else if score <= -MATE_BOUND {
-            Evaluation::ForcedLoss {
-                plies: (WIN + score) as u32,
-            }
+            Evaluation::ForcedLoss { plies: (WIN + score) as u32 }
         } else if exact && score == 0 {
             Evaluation::ProvenDraw
         } else {
@@ -131,11 +120,7 @@ impl<G: SearchGame> Searcher<G> {
         self.aborted = false;
 
         let max_depth = limits.max_depth.min(root.remaining_plies()).max(1);
-        let mut progress = SearchProgress {
-            max_depth,
-            candidates_total: moves.len() as u32,
-            ..Default::default()
-        };
+        let mut progress = SearchProgress { max_depth, candidates_total: moves.len() as u32, ..Default::default() };
         let mut best_move = moves[0];
         let mut prev_best: Option<G::Move> = None;
 
@@ -170,16 +155,9 @@ impl<G: SearchGame> Searcher<G> {
             scored.sort_by_key(|&(_, s)| std::cmp::Reverse(s));
             moves = scored.iter().map(|&(m, _)| m).collect(); // better ordering next time
             best_move = scored[0].0;
-            progress.stable_iterations = if prev_best == Some(best_move) {
-                progress.stable_iterations + 1
-            } else {
-                0
-            };
+            progress.stable_iterations = if prev_best == Some(best_move) { progress.stable_iterations + 1 } else { 0 };
             prev_best = Some(best_move);
-            progress.ranked = scored
-                .iter()
-                .map(|&(m, s)| self.candidate(root, m, s, exact, win_scale))
-                .collect();
+            progress.ranked = scored.iter().map(|&(m, s)| self.candidate(root, m, s, exact, win_scale)).collect();
             progress.nodes = self.nodes;
             progress.elapsed_ms = self.elapsed_ms();
             on_progress(&progress);
@@ -201,10 +179,7 @@ impl<G: SearchGame> Searcher<G> {
         progress.nodes = self.nodes;
         progress.elapsed_ms = self.elapsed_ms();
         on_progress(&progress);
-        Some(SearchOutcome {
-            best: best_move,
-            progress,
-        })
+        Some(SearchOutcome { best: best_move, progress })
     }
 
     fn candidate(&self, root: &G, m: G::Move, s: i32, exact: bool, scale: f32) -> CandidateAction {
@@ -248,15 +223,7 @@ impl<G: SearchGame> Searcher<G> {
         self.start.elapsed().as_millis() as u64
     }
 
-    fn negamax(
-        &mut self,
-        pos: &G,
-        depth: u32,
-        mut alpha: i32,
-        beta: i32,
-        ply: i32,
-        stop: &AtomicBool,
-    ) -> i32 {
+    fn negamax(&mut self, pos: &G, depth: u32, mut alpha: i32, beta: i32, ply: i32, stop: &AtomicBool) -> i32 {
         self.nodes += 1;
         if self.allow_abort && self.nodes & 2047 == 0 {
             let late = self.deadline_ms.is_some_and(|t| self.elapsed_ms() >= t);
@@ -322,13 +289,7 @@ impl<G: SearchGame> Searcher<G> {
         } else {
             Bound::Exact
         };
-        self.tt[slot] = Some(Entry {
-            key,
-            depth,
-            score: to_tt(best, ply),
-            bound,
-            best: best_move,
-        });
+        self.tt[slot] = Some(Entry { key, depth, score: to_tt(best, ply), bound, best: best_move });
         best
     }
 }

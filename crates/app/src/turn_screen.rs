@@ -9,9 +9,7 @@ use crate::theme::*;
 use baseline_ai::{Limits, SearchGame, Searcher};
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
-use game_core::analysis::{
-    BehaviouralObservation, CandidateAction, MoveAnalysis, MoveClass, SearchProgress,
-};
+use game_core::analysis::{BehaviouralObservation, CandidateAction, MoveAnalysis, MoveClass, SearchProgress};
 use game_core::stats::{Metric, MetricSnapshot, Unit};
 use game_core::{Difficulty, Seat};
 use std::collections::BTreeMap;
@@ -49,7 +47,12 @@ pub trait TurnGame: SearchGame + Sync {
     }
     /// The AI's move search. Alpha-beta by default; games with their own engine (Go's Monte
     /// Carlo tree search) override it.
-    fn ai_search(board: &Self, limits: Limits, stop: &AtomicBool, on_progress: &mut dyn FnMut(&SearchProgress)) -> Option<baseline_ai::SearchOutcome<Self::Move>> {
+    fn ai_search(
+        board: &Self,
+        limits: Limits,
+        stop: &AtomicBool,
+        on_progress: &mut dyn FnMut(&SearchProgress),
+    ) -> Option<baseline_ai::SearchOutcome<Self::Move>> {
         Searcher::<Self>::new(19).search(board, limits, stop, Self::WIN_SCALE, on_progress)
     }
     /// Optional rating line for the human from per-move centipawn losses.
@@ -78,25 +81,11 @@ impl<G: TurnGame> Plugin for TurnScreenPlugin<G> {
             .add_systems(OnExit(G::STATE), |m: Res<Match<G>>| m.stop.store(true, Ordering::Relaxed))
             .add_systems(
                 Update,
-                (
-                    keyboard_nav::<G>,
-                    receive_worker::<G>,
-                    tick_taunt::<G>,
-                    drive_turns::<G>,
-                    update_panels::<G>,
-                    update_controls::<G>,
-                    rebuild_move_list::<G>,
-                )
+                (keyboard_nav::<G>, receive_worker::<G>, tick_taunt::<G>, drive_turns::<G>, update_panels::<G>, update_controls::<G>, rebuild_move_list::<G>)
                     .chain()
                     .run_if(in_state(G::STATE)),
             )
-            .add_systems(
-                Update,
-                self_test::<G>
-                    .after(rebuild_move_list::<G>)
-                    .run_if(in_state(G::STATE))
-                    .run_if(resource_exists::<SelfTest>),
-            )
+            .add_systems(Update, self_test::<G>.after(rebuild_move_list::<G>).run_if(in_state(G::STATE)).run_if(resource_exists::<SelfTest>))
             // Keep worker threads from blocking on a full channel while the screen is closed.
             .add_systems(Update, drain::<G>.run_if(not(in_state(G::STATE))))
             .add_systems(PostUpdate, crate::sound::turn_sounds::<G>.run_if(in_state(G::STATE)))
@@ -121,15 +110,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Self {
-            difficulty: Difficulty::Medium,
-            detailed: true,
-            pause_secs: 2.0,
-            spoiler_free: false,
-            human_first: true,
-            taunts: true,
-            dot_digits: true,
-        }
+        Self { difficulty: Difficulty::Medium, detailed: true, pause_secs: 2.0, spoiler_free: false, human_first: true, taunts: true, dot_digits: true }
     }
 }
 
@@ -226,21 +207,9 @@ impl<G: TurnGame> Match<G> {
 }
 
 enum Msg<M> {
-    Progress {
-        game: u32,
-        p: SearchProgress,
-    },
-    AiDone {
-        game: u32,
-        mv: M,
-        p: SearchProgress,
-    },
-    Analysed {
-        game: u32,
-        index: usize,
-        a: MoveAnalysis,
-        obs: Vec<BehaviouralObservation>,
-    },
+    Progress { game: u32, p: SearchProgress },
+    AiDone { game: u32, mv: M, p: SearchProgress },
+    Analysed { game: u32, index: usize, a: MoveAnalysis, obs: Vec<BehaviouralObservation> },
 }
 
 #[derive(Resource)]
@@ -350,22 +319,8 @@ pub fn reset<G: TurnGame>(m: &mut Match<G>, settings: &Settings, stats: &mut Ses
         stats.matches += 1;
     }
     let game = m.game + 1;
-    let human = if settings.human_first {
-        Seat::First
-    } else {
-        Seat::Second
-    };
-    *m = Match {
-        game,
-        human,
-        phase: if human == Seat::First {
-            Phase::Human
-        } else {
-            Phase::AiThinking
-        },
-        version: m.version + 1,
-        ..default()
-    };
+    let human = if settings.human_first { Seat::First } else { Seat::Second };
+    *m = Match { game, human, phase: if human == Seat::First { Phase::Human } else { Phase::AiThinking }, version: m.version + 1, ..default() };
 }
 
 fn spawn_screen<G: TurnGame>(mut commands: Commands) {
@@ -374,63 +329,25 @@ fn spawn_screen<G: TurnGame>(mut commands: Commands) {
     // ---- left: board card and history
     let left = commands
         .spawn((
-            Node {
-                flex_direction: FlexDirection::Column,
-                row_gap: px(18),
-                flex_grow: 1.0,
-                min_width: px(0),
-                min_height: px(0),
-                ..default()
-            },
+            Node { flex_direction: FlexDirection::Column, row_gap: px(18), flex_grow: 1.0, min_width: px(0), min_height: px(0), ..default() },
             ChildOf(content),
         ))
         .id();
     let board_card = commands.spawn((card(), ChildOf(left))).id();
-    commands
-        .entity(board_card)
-        .entry::<Node>()
-        .and_modify(|mut n| n.flex_shrink = 0.0);
+    commands.entity(board_card).entry::<Node>().and_modify(|mut n| n.flex_shrink = 0.0);
     commands.spawn((
-        Node {
-            align_items: AlignItems::Center,
-            column_gap: px(10),
-            ..default()
-        },
+        Node { align_items: AlignItems::Center, column_gap: px(10), ..default() },
         ChildOf(board_card),
         children![
-            (
-                mono(G::TITLE, 13.0, MUTED),
-                Node {
-                    flex_grow: 1.0,
-                    ..default()
-                }
-            ),
+            (mono(G::TITLE, 13.0, MUTED), Node { flex_grow: 1.0, ..default() }),
             (button(UiAction::PlayNow, "Play now"), PlayNowButton),
             (button(UiAction::Live, "Back to live"), LiveButton),
             icon_button(UiAction::NewGame, icons::REFRESH),
         ],
     ));
     // Board row: taunt column | board | spacer of equal width (keeps the board centred).
-    let board_row = commands
-        .spawn((
-            Node {
-                align_items: AlignItems::FlexStart,
-                ..default()
-            },
-            ChildOf(board_card),
-        ))
-        .id();
-    let taunt_col = commands
-        .spawn((
-            Node {
-                flex_grow: 1.0,
-                flex_basis: px(0),
-                padding: UiRect::right(px(20)),
-                ..default()
-            },
-            ChildOf(board_row),
-        ))
-        .id();
+    let board_row = commands.spawn((Node { align_items: AlignItems::FlexStart, ..default() }, ChildOf(board_card))).id();
+    let taunt_col = commands.spawn((Node { flex_grow: 1.0, flex_basis: px(0), padding: UiRect::right(px(20)), ..default() }, ChildOf(board_row))).id();
     commands.spawn((
         TauntText,
         Node {
@@ -445,92 +362,46 @@ fn spawn_screen<G: TurnGame>(mut commands: Commands) {
         },
         BackgroundColor(INSET),
         ChildOf(taunt_col),
-        children![
-            (Node::default(), Slot::TauntFace),
-            (text("", 15.0, TEXT), TextSlot::Taunt)
-        ],
+        children![(Node::default(), Slot::TauntFace), (text("", 15.0, TEXT), TextSlot::Taunt)],
     ));
     let board = commands.spawn((Node::default(), ChildOf(board_row))).id();
-    commands.spawn((
-        Node {
-            flex_grow: 1.0,
-            flex_basis: px(0),
-            ..default()
-        },
-        ChildOf(board_row),
-    ));
+    commands.spawn((Node { flex_grow: 1.0, flex_basis: px(0), ..default() }, ChildOf(board_row)));
     G::spawn_board(&mut commands, board);
-    let bottom = commands
-        .spawn((
-            Node {
-                column_gap: px(18),
-                flex_grow: 1.0,
-                min_height: px(0),
-                ..default()
-            },
-            ChildOf(left),
-        ))
-        .id();
+    let bottom = commands.spawn((Node { column_gap: px(18), flex_grow: 1.0, min_height: px(0), ..default() }, ChildOf(left))).id();
     let history = commands.spawn((history_panel(), ChildOf(bottom))).id();
-    commands
-        .entity(history)
-        .entry::<Node>()
-        .and_modify(|mut n| {
-            n.flex_grow = 1.0;
-            n.flex_basis = px(0);
-            n.min_height = px(0);
-            n.overflow = Overflow::clip();
-        });
+    commands.entity(history).entry::<Node>().and_modify(|mut n| {
+        n.flex_grow = 1.0;
+        n.flex_basis = px(0);
+        n.min_height = px(0);
+        n.overflow = Overflow::clip();
+    });
 
     // ---- right: hero readout, taunt, cards, quick toggles
     let right = commands
         .spawn((
-            Node {
-                flex_direction: FlexDirection::Column,
-                row_gap: px(16),
-                width: px(540),
-                flex_shrink: 0.0,
-                min_height: px(0),
-                ..default()
-            },
+            Node { flex_direction: FlexDirection::Column, row_gap: px(16), width: px(540), flex_shrink: 0.0, min_height: px(0), ..default() },
             ChildOf(content),
         ))
         .id();
     commands.spawn((
-        Node {
-            flex_direction: FlexDirection::Column,
-            row_gap: px(12),
-            padding: UiRect::horizontal(px(6)),
-            flex_shrink: 0.0,
-            ..default()
-        },
+        Node { flex_direction: FlexDirection::Column, row_gap: px(12), padding: UiRect::horizontal(px(6)), flex_shrink: 0.0, ..default() },
         ChildOf(right),
         children![
             (mono("", 15.0, INK), TextSlot::Status),
             (Node::default(), Slot::Hero),
             (
-                Node {
-                    column_gap: px(10),
-                    align_items: AlignItems::Center,
-                    ..default()
-                },
-                children![
-                    (mono("", 12.0, INK), TextSlot::Confidence),
-                    (Node::default(), Slot::ThinkPill)
-                ],
+                Node { column_gap: px(10), align_items: AlignItems::Center, ..default() },
+                children![(mono("", 12.0, INK), TextSlot::Confidence), (Node::default(), Slot::ThinkPill)],
             ),
         ],
     ));
     // The thinking card takes whatever height is left and scrolls inside.
     let thinking = commands.spawn(card()).id();
-    commands
-        .entity(thinking)
-        .entry::<Node>()
-        .and_modify(|mut n| {
-            n.flex_grow = 1.0;
-            n.min_height = px(0);
-            n.overflow = Overflow::clip();
-        });
+    commands.entity(thinking).entry::<Node>().and_modify(|mut n| {
+        n.flex_grow = 1.0;
+        n.min_height = px(0);
+        n.overflow = Overflow::clip();
+    });
     commands.entity(thinking).insert((
         ChildOf(right),
         children![
@@ -538,23 +409,8 @@ fn spawn_screen<G: TurnGame>(mut commands: Commands) {
             (
                 scroll_area(),
                 children![
-                    (
-                        Node {
-                            column_gap: px(8),
-                            flex_shrink: 0.0,
-                            ..default()
-                        },
-                        Slot::ThinkStats
-                    ),
-                    (
-                        Node {
-                            flex_direction: FlexDirection::Column,
-                            row_gap: px(2),
-                            flex_shrink: 0.0,
-                            ..default()
-                        },
-                        Slot::ThinkList
-                    ),
+                    (Node { column_gap: px(8), flex_shrink: 0.0, ..default() }, Slot::ThinkStats),
+                    (Node { flex_direction: FlexDirection::Column, row_gap: px(2), flex_shrink: 0.0, ..default() }, Slot::ThinkList),
                     dotted(),
                     (text("", 13.0, MUTED), TextSlot::Selected),
                 ],
@@ -576,36 +432,19 @@ fn spawn_screen<G: TurnGame>(mut commands: Commands) {
         children![
             (mono("", 12.0, FAINT), TextSlot::AssessTitle),
             (strong("", 24.0, INK), TextSlot::AssessClass),
-            (
-                text("", 13.0, Color::srgb(0.25, 0.25, 0.25)),
-                TextSlot::AssessBody
-            ),
+            (text("", 13.0, Color::srgb(0.25, 0.25, 0.25)), TextSlot::AssessBody),
         ],
     ));
     let behaviour = commands.spawn(card()).id();
-    commands
-        .entity(behaviour)
-        .entry::<Node>()
-        .and_modify(|mut n| {
-            n.width = px(440);
-            n.flex_shrink = 0.0;
-            n.min_height = px(0);
-            n.overflow = Overflow::clip();
-        });
-    commands.entity(behaviour).insert((
-        ChildOf(bottom),
-        children![
-            card_header("Player behaviour", Slot::StatsPill),
-            (scroll_area(), Slot::StatsBody),
-        ],
-    ));
+    commands.entity(behaviour).entry::<Node>().and_modify(|mut n| {
+        n.width = px(440);
+        n.flex_shrink = 0.0;
+        n.min_height = px(0);
+        n.overflow = Overflow::clip();
+    });
+    commands.entity(behaviour).insert((ChildOf(bottom), children![card_header("Player behaviour", Slot::StatsPill), (scroll_area(), Slot::StatsBody),]));
     commands.spawn((
-        Node {
-            column_gap: px(2),
-            justify_content: JustifyContent::SpaceBetween,
-            flex_shrink: 0.0,
-            ..default()
-        },
+        Node { column_gap: px(2), justify_content: JustifyContent::SpaceBetween, flex_shrink: 0.0, ..default() },
         ChildOf(right),
         children![
             toggle(UiAction::CycleDifficulty, icons::BRAIN),
@@ -650,25 +489,12 @@ struct LiveButton;
 // ---------------------------------------------------------------- game flow
 
 /// Play `mv` for the side to move, start its analysis and advance the phase.
-pub fn commit_move<G: TurnGame>(
-    m: &mut Match<G>,
-    worker: &Worker<G>,
-    mv: G::Move,
-    decision_ms: u64,
-    search: Option<SearchProgress>,
-) {
+pub fn commit_move<G: TurnGame>(m: &mut Match<G>, worker: &Worker<G>, mv: G::Move, decision_ms: u64, search: Option<SearchProgress>) {
     let before = m.board.clone();
     let by_human = m.is_human(before.side());
     m.board = before.after(mv);
     let index = m.records.len();
-    m.records.push(MoveRecord {
-        mv,
-        by_human,
-        before,
-        decision_ms,
-        analysis: None,
-        search,
-    });
+    m.records.push(MoveRecord { mv, by_human, before, decision_ms, analysis: None, search });
     m.version += 1;
 
     // Assess the move off the main thread with a fixed-strength search.
@@ -677,12 +503,7 @@ pub fn commit_move<G: TurnGame>(
     std::thread::spawn(move || {
         let _task = crate::diagnostics::TaskGuard::new();
         let (a, obs) = G::analyse(&analysed, mv, decision_ms);
-        let _ = tx.send(Msg::Analysed {
-            game,
-            index,
-            a,
-            obs,
-        });
+        let _ = tx.send(Msg::Analysed { game, index, a, obs });
     });
 
     let history: Vec<u64> = m.records.iter().map(|r| r.before.hash()).chain([m.board.hash()]).collect();
@@ -697,18 +518,8 @@ pub fn commit_move<G: TurnGame>(
     };
 }
 
-fn receive_worker<G: TurnGame>(
-    mut m: ResMut<Match<G>>,
-    worker: Res<Worker<G>>,
-    settings: Res<Settings>,
-    mut stats: ResMut<SessionStats<G>>,
-) {
-    let msgs: Vec<Msg<G::Move>> = worker
-        .rx
-        .lock()
-        .expect("worker channel poisoned")
-        .try_iter()
-        .collect();
+fn receive_worker<G: TurnGame>(mut m: ResMut<Match<G>>, worker: Res<Worker<G>>, settings: Res<Settings>, mut stats: ResMut<SessionStats<G>>) {
+    let msgs: Vec<Msg<G::Move>> = worker.rx.lock().expect("worker channel poisoned").try_iter().collect();
     for msg in msgs {
         match msg {
             Msg::Progress { game, p } if game == m.game => m.live = Some(p),
@@ -717,24 +528,15 @@ fn receive_worker<G: TurnGame>(
                 m.searching = false;
                 m.live = Some(p.clone());
                 if settings.detailed && settings.pause_secs > 0.0 {
-                    m.phase = Phase::AiPaused {
-                        mv,
-                        remaining: settings.pause_secs,
-                    };
+                    m.phase = Phase::AiPaused { mv, remaining: settings.pause_secs };
                 } else {
                     let ms = p.elapsed_ms;
                     commit_move(&mut m, &worker, mv, ms, Some(p));
                 }
             }
-            Msg::Analysed {
-                game,
-                index,
-                a,
-                obs,
-            } if game == m.game => {
+            Msg::Analysed { game, index, a, obs } if game == m.game => {
                 if settings.taunts && !m.records[index].by_human {
-                    let forced =
-                        matches!(a.chosen, game_core::analysis::Evaluation::ForcedWin { .. });
+                    let forced = matches!(a.chosen, game_core::analysis::Evaluation::ForcedWin { .. });
                     if !(forced && m.taunted_forced_win)
                         && let Some(t) = game_core::taunt::taunt_for(&a, index as u32)
                     {
@@ -742,11 +544,7 @@ fn receive_worker<G: TurnGame>(
                         m.taunt = Some((t, 7.0));
                     }
                 }
-                let player = if m.records[index].by_human {
-                    &mut stats.human
-                } else {
-                    &mut stats.ai
-                };
+                let player = if m.records[index].by_human { &mut stats.human } else { &mut stats.ai };
                 player.record(&a, &obs, G::MISTAKE_PREFIXES);
                 if m.records[index].by_human {
                     crate::profile::observe(G::TITLE, "accuracy", 100.0 * (1.0 - a.loss));
@@ -779,12 +577,7 @@ fn tick_taunt<G: TurnGame>(mut m: ResMut<Match<G>>, time: Res<Time>) {
     }
 }
 
-fn drive_turns<G: TurnGame>(
-    mut m: ResMut<Match<G>>,
-    worker: Res<Worker<G>>,
-    settings: Res<Settings>,
-    time: Res<Time>,
-) {
+fn drive_turns<G: TurnGame>(mut m: ResMut<Match<G>>, worker: Res<Worker<G>>, settings: Res<Settings>, time: Res<Time>) {
     match m.phase {
         Phase::AiThinking if !m.searching => {
             m.searching = true;
@@ -805,11 +598,7 @@ fn drive_turns<G: TurnGame>(
                 });
                 if let Some(out) = out {
                     crate::diagnostics::record_search(&out.progress);
-                    let _ = tx.send(Msg::AiDone {
-                        game,
-                        mv: out.best,
-                        p: out.progress,
-                    });
+                    let _ = tx.send(Msg::AiDone { game, mv: out.best, p: out.progress });
                 }
             });
         }
@@ -895,11 +684,7 @@ pub fn seat_color<G: TurnGame>(m: &Match<G>, seat: Seat) -> Color {
 /// Estimated human win probability for the bar, with its label. `None` = nothing to show.
 pub fn human_win_probability<G: TurnGame>(m: &Match<G>) -> Option<(f32, String)> {
     let from = |seat: Seat, e: &game_core::analysis::ConfidenceEstimate| {
-        let v = if m.is_human(seat) {
-            e.value
-        } else {
-            1.0 - e.value
-        };
+        let v = if m.is_human(seat) { e.value } else { 1.0 - e.value };
         let mut e = *e;
         e.value = v;
         (v, e.label())
@@ -920,18 +705,12 @@ pub fn human_win_probability<G: TurnGame>(m: &Match<G>) -> Option<(f32, String)>
 /// Candidates to draw on the board, from the acting side's point of view.
 pub fn board_candidates<'a, G: TurnGame>(m: &'a Match<G>, s: &Settings) -> Option<&'a [CandidateAction]> {
     if let Some(i) = m.view {
-        return m.records[i]
-            .analysis
-            .as_ref()
-            .map(|a| a.alternatives.as_slice());
+        return m.records[i].analysis.as_ref().map(|a| a.alternatives.as_slice());
     }
     if m.hide_live(s) || !matches!(m.phase, Phase::AiThinking | Phase::AiPaused { .. }) {
         return None;
     }
-    m.live
-        .as_ref()
-        .map(|p| p.ranked.as_slice())
-        .filter(|r| !r.is_empty())
+    m.live.as_ref().map(|p| p.ranked.as_slice()).filter(|r| !r.is_empty())
 }
 
 fn thousands(n: u64) -> String {
@@ -958,58 +737,28 @@ fn stat_block(label: &str, value: String) -> impl Bundle {
             ..default()
         },
         BackgroundColor(INSET),
-        children![
-            mono(label.to_string(), 10.0, MUTED),
-            strong(value, 17.0, TEXT)
-        ],
+        children![mono(label.to_string(), 10.0, MUTED), strong(value, 17.0, TEXT)],
     )
 }
 
 /// Fixed-width table cell so rows line up without a monospace font.
 fn cell(width: f32, content: impl Bundle) -> impl Bundle {
-    (
-        Node {
-            width: px(width),
-            flex_shrink: 0.0,
-            ..default()
-        },
-        children![content],
-    )
+    (Node { width: px(width), flex_shrink: 0.0, ..default() }, children![content])
 }
 
 fn candidate_row(commands: &mut Commands, parent: Entity, rank: usize, c: &CandidateAction) {
     let best = rank == 0;
-    let line: Vec<String> = c
-        .principal_variation
-        .iter()
-        .skip(1)
-        .take(4)
-        .cloned()
-        .collect();
+    let line: Vec<String> = c.principal_variation.iter().skip(1).take(4).cloned().collect();
     commands.spawn((
-        Node {
-            padding: UiRect::axes(px(10), px(6)),
-            align_items: AlignItems::Center,
-            border_radius: BorderRadius::MAX,
-            ..default()
-        },
+        Node { padding: UiRect::axes(px(10), px(6)), align_items: AlignItems::Center, border_radius: BorderRadius::MAX, ..default() },
         BackgroundColor(if best { INSET } else { Color::NONE }),
         ChildOf(parent),
         children![
             cell(26.0, text(format!("{}", rank + 1), 12.0, FAINT)),
-            cell(
-                70.0,
-                mono_cased(c.label.clone(), 13.0, if best { TEXT } else { MUTED })
-            ),
-            cell(
-                86.0,
-                text(c.evaluation.label(), 13.0, if best { TEXT } else { MUTED })
-            ),
+            cell(70.0, mono_cased(c.label.clone(), 13.0, if best { TEXT } else { MUTED })),
+            cell(86.0, text(c.evaluation.label(), 13.0, if best { TEXT } else { MUTED })),
             cell(140.0, text(c.outcome.label(), 13.0, MUTED)),
-            cell(
-                40.0,
-                text(format!("{:+}", c.opponent_model_bonus), 13.0, FAINT)
-            ),
+            cell(40.0, text(format!("{:+}", c.opponent_model_bonus), 13.0, FAINT)),
             mono_cased(line.join(" "), 11.0, FAINT),
         ],
     ));
@@ -1017,10 +766,7 @@ fn candidate_row(commands: &mut Commands, parent: Entity, rank: usize, c: &Candi
 
 fn list_header(commands: &mut Commands, parent: Entity) {
     commands.spawn((
-        Node {
-            padding: UiRect::axes(px(11), px(2)),
-            ..default()
-        },
+        Node { padding: UiRect::axes(px(11), px(2)), ..default() },
         ChildOf(parent),
         children![
             cell(26.0, mono("#", 10.0, FAINT)),
@@ -1044,23 +790,11 @@ fn set_indicator(commands: &mut Commands, slot: Entity, label: &str, busy: bool)
     if busy {
         commands.spawn((red_dot(), crate::anim::Pulse, ChildOf(slot)));
     }
-    commands.spawn((
-        mono(label.to_string(), 12.0, INK),
-        Node {
-            margin: UiRect::left(px(6)),
-            ..default()
-        },
-        ChildOf(slot),
-    ));
+    commands.spawn((mono(label.to_string(), 12.0, INK), Node { margin: UiRect::left(px(6)), ..default() }, ChildOf(slot)));
 }
 
 /// AI thinking card. Returns (confidence line, selected-action text).
-fn rebuild_thinking<G: TurnGame>(
-    commands: &mut Commands,
-    slots: &SlotMap,
-    m: &Match<G>,
-    s: &Settings,
-) -> (String, String) {
+fn rebuild_thinking<G: TurnGame>(commands: &mut Commands, slots: &SlotMap, m: &Match<G>, s: &Settings) -> (String, String) {
     let (status, busy) = match m.phase {
         Phase::AiThinking => ("AI thinking".to_string(), true),
         Phase::AiPaused { remaining, .. } => (format!("Playing in {remaining:.1}s"), true),
@@ -1076,46 +810,25 @@ fn rebuild_thinking<G: TurnGame>(
     if let Some(i) = m.view
         && m.records[i].search.is_none()
     {
-        return (
-            "No AI search for this move".into(),
-            "This move was played by you. The analysis card and the board show how it compared.".into(),
-        );
+        return ("No AI search for this move".into(), "This move was played by you. The analysis card and the board show how it compared.".into());
     }
     let replay = m.view.and_then(|i| m.records[i].search.as_ref());
     let Some(p) = replay.or(m.live.as_ref()) else {
-        commands.spawn((
-            stat_block("Difficulty", s.difficulty.name().into()),
-            ChildOf(slots.think_stats),
-        ));
-        let limit = limits
-            .time_ms
-            .map_or("no time limit".into(), |t| format!("{t} ms limit"));
-        return (
-            format!("Depth up to {} · {limit}", limits.max_depth),
-            "No search yet.".into(),
-        );
+        commands.spawn((stat_block("Difficulty", s.difficulty.name().into()), ChildOf(slots.think_stats)));
+        let limit = limits.time_ms.map_or("no time limit".into(), |t| format!("{t} ms limit"));
+        return (format!("Depth up to {} · {limit}", limits.max_depth), "No search yet.".into());
     };
     for (label, value) in [
         ("Depth", format!("{}/{}", p.depth, p.max_depth)),
         ("Positions", thousands(p.nodes)),
         ("Time", format!("{} ms", p.elapsed_ms)),
-        (
-            "Candidates",
-            format!("{}/{}", p.candidates_evaluated, p.candidates_total),
-        ),
+        ("Candidates", format!("{}/{}", p.candidates_evaluated, p.candidates_total)),
     ] {
         commands.spawn((stat_block(label, value), ChildOf(slots.think_stats)));
     }
-    let confidence = format!(
-        "{} · move-quality confidence: {}",
-        s.difficulty.name(),
-        p.move_quality_confidence().label()
-    );
+    let confidence = format!("{} · move-quality confidence: {}", s.difficulty.name(), p.move_quality_confidence().label());
     if m.hide_live(s) && m.phase != Phase::Human {
-        return (
-            confidence,
-            "Evaluations are hidden in spoiler-free mode until the game ends.".into(),
-        );
+        return (confidence, "Evaluations are hidden in spoiler-free mode until the game ends.".into());
     }
     if p.ranked.is_empty() {
         return (confidence, "First iteration in progress…".into());
@@ -1130,12 +843,7 @@ fn rebuild_thinking<G: TurnGame>(
     } else {
         let reason = match p.ranked.get(1) {
             Some(r) if best.evaluation.is_proven() => {
-                format!(
-                    "the search proved {} (next best {}: {})",
-                    best.evaluation.label(),
-                    r.label,
-                    r.evaluation.label()
-                )
+                format!("the search proved {} (next best {}: {})", best.evaluation.label(), r.label, r.evaluation.label())
             }
             Some(r) => format!(
                 "highest search value {} vs {} for {}, unchanged for {} iteration(s)",
@@ -1146,11 +854,7 @@ fn rebuild_thinking<G: TurnGame>(
             ),
             None => "it is the only legal move".into(),
         };
-        format!(
-            "{}: {reason}. Expected reply {}.",
-            best.label,
-            best.predicted_reply.as_deref().unwrap_or("none")
-        )
+        format!("{}: {reason}. Expected reply {}.", best.label, best.predicted_reply.as_deref().unwrap_or("none"))
     };
     (confidence, selected)
 }
@@ -1161,63 +865,27 @@ fn metric_row(commands: &mut Commands, parent: Entity, s: &MetricSnapshot) {
         Unit::Millis => format!("{:.1}s", v / 1000.0),
     };
     let opt = |v: Option<f32>| v.map_or("-".into(), fmt);
-    let se = s
-        .std_error
-        .map_or(String::new(), |e| format!(" ±{}", fmt(e)));
+    let se = s.std_error.map_or(String::new(), |e| format!(" ±{}", fmt(e)));
     let low = if s.insufficient() { " · low data" } else { "" };
     let caption = format!("avg {}{se} · n={}{low}", opt(s.match_mean), s.observations);
-    let row = commands
-        .spawn((
-            Node {
-                flex_direction: FlexDirection::Column,
-                row_gap: px(4),
-                ..default()
-            },
-            ChildOf(parent),
-        ))
-        .id();
+    let row = commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(4), ..default() }, ChildOf(parent))).id();
     commands.spawn((
-        Node {
-            justify_content: JustifyContent::SpaceBetween,
-            ..default()
-        },
+        Node { justify_content: JustifyContent::SpaceBetween, ..default() },
         ChildOf(row),
         children![
-            (
-                text(s.name.clone(), 14.0, TEXT),
-                Node {
-                    flex_grow: 1.0,
-                    ..default()
-                }
-            ),
-            (
-                text(caption, 11.0, FAINT),
-                Node {
-                    margin: UiRect::right(px(12)),
-                    ..default()
-                }
-            ),
+            (text(s.name.clone(), 14.0, TEXT), Node { flex_grow: 1.0, ..default() }),
+            (text(caption, 11.0, FAINT), Node { margin: UiRect::right(px(12)), ..default() }),
             strong(opt(s.current), 14.0, TEXT),
         ],
     ));
     if s.unit == Unit::Percent {
         let fill = s.match_mean.unwrap_or(0.0).clamp(0.0, 100.0);
         commands.spawn((
-            Node {
-                height: px(6),
-                border_radius: BorderRadius::MAX,
-                overflow: Overflow::clip(),
-                ..default()
-            },
+            Node { height: px(6), border_radius: BorderRadius::MAX, overflow: Overflow::clip(), ..default() },
             BackgroundColor(INSET),
             ChildOf(row),
             children![(
-                Node {
-                    width: percent(fill),
-                    height: percent(100),
-                    border_radius: BorderRadius::MAX,
-                    ..default()
-                },
+                Node { width: percent(fill), height: percent(100), border_radius: BorderRadius::MAX, ..default() },
                 BackgroundColor(if s.insufficient() { FAINT } else { TEXT }),
             )],
         ));
@@ -1226,25 +894,13 @@ fn metric_row(commands: &mut Commands, parent: Entity, s: &MetricSnapshot) {
 
 fn class_chips(commands: &mut Commands, parent: Entity, label: &str, p: &PlayerStats) {
     let row = commands
-        .spawn((
-            Node {
-                column_gap: px(6),
-                row_gap: px(6),
-                flex_wrap: FlexWrap::Wrap,
-                align_items: AlignItems::Center,
-                ..default()
-            },
-            ChildOf(parent),
-        ))
+        .spawn((Node { column_gap: px(6), row_gap: px(6), flex_wrap: FlexWrap::Wrap, align_items: AlignItems::Center, ..default() }, ChildOf(parent)))
         .id();
     commands.spawn((mono(label.to_string(), 11.0, MUTED), ChildOf(row)));
     for c in MoveClass::ALL {
         let n = p.classes[c as usize];
         if n > 0 {
-            commands.spawn((
-                tag(format!("{} {n}", c.name()), class_color(c)),
-                ChildOf(row),
-            ));
+            commands.spawn((tag(format!("{} {n}", c.name()), class_color(c)), ChildOf(row)));
         }
     }
 }
@@ -1265,16 +921,8 @@ fn rebuild_stats<G: TurnGame>(commands: &mut Commands, slots: &SlotMap, st: &Ses
     }
     class_chips(commands, body, "Your moves", &st.human);
     if !st.human.mistakes.is_empty() {
-        let list: Vec<String> = st
-            .human
-            .mistakes
-            .iter()
-            .map(|(k, v)| format!("{k} ×{v}"))
-            .collect();
-        commands.spawn((
-            text(format!("Recurring: {}", list.join(" · ")), 12.0, MUTED),
-            ChildOf(body),
-        ));
+        let list: Vec<String> = st.human.mistakes.iter().map(|(k, v)| format!("{k} ×{v}")).collect();
+        commands.spawn((text(format!("Recurring: {}", list.join(" · ")), 12.0, MUTED), ChildOf(body)));
     }
     commands.spawn((dotted(), ChildOf(body)));
     metric_row(commands, body, &st.ai.accuracy.snapshot());
@@ -1342,20 +990,11 @@ fn update_panels<G: TurnGame>(
     let (search_confidence, selected) = rebuild_thinking(&mut commands, &slots, &m, &settings);
     let selected = format!("{search_confidence}\n{selected}");
     let (title, _, body) = analysis_text(&m, &settings);
-    let class = m
-        .view
-        .or_else(|| m.records.len().checked_sub(1))
-        .and_then(|i| m.records[i].analysis.as_ref())
-        .map_or(String::new(), |a| a.class.name().to_string());
+    let class =
+        m.view.or_else(|| m.records.len().checked_sub(1)).and_then(|i| m.records[i].analysis.as_ref()).map_or(String::new(), |a| a.class.name().to_string());
     // Hero readout: your win chance in dot-matrix digits.
-    let prob = if m.hide_live(&settings) && m.view.is_none() {
-        None
-    } else {
-        human_win_probability(&m)
-    };
-    let hero = prob
-        .as_ref()
-        .map_or("--".to_string(), |(p, _)| format!("{:.0}%", p * 100.0));
+    let prob = if m.hide_live(&settings) && m.view.is_none() { None } else { human_win_probability(&m) };
+    let hero = prob.as_ref().map_or("--".to_string(), |(p, _)| format!("{:.0}%", p * 100.0));
     let confidence = match &prob {
         Some((_, label)) if label.contains("proven") => "your win chance / proven".to_string(),
         Some(_) => "your win chance / estimate".to_string(),
@@ -1386,11 +1025,7 @@ fn update_panels<G: TurnGame>(
             TextSlot::AssessTitle => t.0 = title.clone(),
             TextSlot::AssessClass => {
                 t.0 = class.clone();
-                c.0 = if class == "Mistake" || class == "Blunder" {
-                    RED
-                } else {
-                    INK
-                };
+                c.0 = if class == "Mistake" || class == "Blunder" { RED } else { INK };
             }
             TextSlot::AssessBody => t.0 = body.clone(),
             TextSlot::Taunt => {
@@ -1409,31 +1044,19 @@ fn update_panels<G: TurnGame>(
         }
     }
     if let Ok(mut node) = taunt.single_mut() {
-        node.display = if m.taunt.is_some() {
-            Display::Flex
-        } else {
-            Display::None
-        };
+        node.display = if m.taunt.is_some() { Display::Flex } else { Display::None };
     }
 }
 
 fn analysis_text<G: TurnGame>(m: &Match<G>, s: &Settings) -> (String, Color, String) {
     let index = m.view.or_else(|| m.records.len().checked_sub(1));
     let Some(i) = index else {
-        return (
-            "NO MOVES YET".into(),
-            MUTED,
-            "Every move by you and the AI is assessed here.".into(),
-        );
+        return ("NO MOVES YET".into(), MUTED, "Every move by you and the AI is assessed here.".into());
     };
     let r = &m.records[i];
     let who = if r.by_human { "You" } else { "AI" };
     let Some(a) = &r.analysis else {
-        return (
-            format!("MOVE {} / {} / {} / ANALYSING", i + 1, who.to_uppercase(), r.before.move_label(r.mv)),
-            MUTED,
-            String::new(),
-        );
+        return (format!("MOVE {} / {} / {} / ANALYSING", i + 1, who.to_uppercase(), r.before.move_label(r.mv)), MUTED, String::new());
     };
     let header = format!("LAST MOVE / {} / {}", who.to_uppercase(), a.action_label);
     let mut body = String::new();
@@ -1468,16 +1091,8 @@ fn update_controls<G: TurnGame>(
     if m.is_changed()
         && let (Ok(mut a), Ok(mut b)) = (play_now.single_mut(), live.single_mut())
     {
-        a.display = if matches!(m.phase, Phase::AiPaused { .. }) && m.view.is_none() {
-            Display::Flex
-        } else {
-            Display::None
-        };
-        b.display = if m.view.is_some() {
-            Display::Flex
-        } else {
-            Display::None
-        };
+        a.display = if matches!(m.phase, Phase::AiPaused { .. }) && m.view.is_none() { Display::Flex } else { Display::None };
+        b.display = if m.view.is_some() { Display::Flex } else { Display::None };
     }
     if !settings.is_changed() {
         return;
@@ -1490,12 +1105,7 @@ fn update_controls<G: TurnGame>(
             }
             UiAction::CyclePause => "INSTANT".into(),
             UiAction::ToggleSpoiler => "NO SPOILERS".into(),
-            UiAction::ToggleStarter => if settings.human_first {
-                "YOU START"
-            } else {
-                "AI STARTS"
-            }
-            .into(),
+            UiAction::ToggleStarter => if settings.human_first { "YOU START" } else { "AI STARTS" }.into(),
             UiAction::ToggleTaunts => "TAUNTS".into(),
             UiAction::ToggleDotDigits => "DOT DIGITS".into(),
             _ => continue,
@@ -1542,28 +1152,11 @@ fn rebuild_move_list<G: TurnGame>(
             let a = r.analysis.as_ref();
             let human_win = a
                 .filter(|_| !(hide_newest && i + 1 == m.records.len()))
-                .map(|a| {
-                    if m.is_human(a.mover) {
-                        a.win_prob_after.value
-                    } else {
-                        1.0 - a.win_prob_after.value
-                    }
-                });
-            HistoryEntry {
-                label: G::short_label(&r.before, r.mv),
-                by_human: r.by_human,
-                class: a.map(|a| a.class),
-                human_win,
-            }
+                .map(|a| if m.is_human(a.mover) { a.win_prob_after.value } else { 1.0 - a.win_prob_after.value });
+            HistoryEntry { label: G::short_label(&r.before, r.mv), by_human: r.by_human, class: a.map(|a| a.class), human_win }
         })
         .collect();
-    history_ui::rebuild(
-        &mut commands,
-        root,
-        &entries,
-        m.view,
-        m.human == Seat::First,
-    );
+    history_ui::rebuild(&mut commands, root, &entries, m.view, m.human == Seat::First);
     // Follow the newest move while live (layout clamps to the real bottom).
     if m.view.is_none()
         && let Ok(mut pos) = scroll.single_mut()
@@ -1594,12 +1187,7 @@ pub struct SelfTest {
 
 impl SelfTest {
     pub fn new(dir: std::path::PathBuf) -> Self {
-        Self {
-            dir,
-            step: 0,
-            timer: 0.0,
-            taunt_shot: false,
-        }
+        Self { dir, step: 0, timer: 0.0, taunt_shot: false }
     }
 }
 
@@ -1617,20 +1205,14 @@ fn self_test<G: TurnGame>(
     let mut shot = |name: &str| {
         let path = dir.join(name);
         info!("self-test screenshot {}", path.display());
-        commands
-            .spawn(Screenshot::primary_window())
-            .observe(save_to_disk(path));
+        commands.spawn(Screenshot::primary_window()).observe(save_to_disk(path));
     };
     if m.taunt.is_some() && !t.taunt_shot {
         t.taunt_shot = true;
         shot("0-taunt.png");
     }
     match t.step {
-        0 | 2
-            if m.phase == Phase::Human
-                && m.view.is_none()
-                && m.turn_started.elapsed().as_millis() > 300 =>
-        {
+        0 | 2 if m.phase == Phase::Human && m.view.is_none() && m.turn_started.elapsed().as_millis() > 300 => {
             let stop = AtomicBool::new(false);
             let limits = Limits { max_depth: G::SELFTEST_DEPTH, time_ms: None };
             let board = m.board.clone();
@@ -1643,10 +1225,7 @@ fn self_test<G: TurnGame>(
             shot("1-ai-paused.png");
             t.step = 2;
         }
-        0 | 2
-            if (m.phase == Phase::Over || m.records.len() >= G::SELFTEST_MOVES)
-                && m.records.iter().all(|r| r.analysis.is_some()) =>
-        {
+        0 | 2 if (m.phase == Phase::Over || m.records.len() >= G::SELFTEST_MOVES) && m.records.iter().all(|r| r.analysis.is_some()) => {
             t.step = 3;
             t.timer = 0.0;
         }

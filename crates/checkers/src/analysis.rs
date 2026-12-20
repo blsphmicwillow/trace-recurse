@@ -19,14 +19,8 @@ pub fn analyse_move(before: &Board, m: Move, decision_time_ms: u64, limits: Limi
     let chosen = ranked.iter().find(|c| c.action_id == Board::move_id(m)).expect("move was legal");
     let chosen_is_best = chosen.action_id == best.action_id || chosen.standard_score == best.standard_score;
     let second_best = ranked.iter().find(|c| c.action_id != best.action_id).map(|c| c.evaluation);
-    let (class, loss) = classify(ClassifyInput {
-        chosen: chosen.evaluation,
-        best: best.evaluation,
-        second_best,
-        chosen_is_best,
-        obvious: ranked.len() == 1,
-        scale: WIN_SCALE,
-    });
+    let (class, loss) =
+        classify(ClassifyInput { chosen: chosen.evaluation, best: best.evaluation, second_best, chosen_is_best, obvious: ranked.len() == 1, scale: WIN_SCALE });
 
     let ply = before.plies();
     let me = before.to_move();

@@ -34,12 +34,8 @@ impl TurnGame for Board {
     const STATE: AppState = AppState::Go;
     const TITLE: &'static str = "Go";
     const WIN_SCALE: f32 = WIN_SCALE;
-    const FEATURES: &'static [(&'static str, &'static str)] = &[
-        ("aggression", "Contact plays (aggression)"),
-        ("invasion", "Invasions"),
-        ("defence", "Rescues groups in atari"),
-        ("sacrifice", "Sacrifices"),
-    ];
+    const FEATURES: &'static [(&'static str, &'static str)] =
+        &[("aggression", "Contact plays (aggression)"), ("invasion", "Invasions"), ("defence", "Rescues groups in atari"), ("sacrifice", "Sacrifices")];
     const MISTAKE_PREFIXES: &'static [&'static str] = &["Missed", "Self-atari"];
     const SELFTEST_DEPTH: u32 = 1;
     const SELFTEST_MOVES: usize = 40;
@@ -69,7 +65,9 @@ impl TurnGame for Board {
         mcts(board, limits, stop, WIN_SCALE, None, on_progress)
     }
     fn spawn_board(commands: &mut Commands, parent: Entity) {
-        let col = commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(10), align_items: AlignItems::Center, ..default() }, ChildOf(parent))).id();
+        let col = commands
+            .spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(10), align_items: AlignItems::Center, ..default() }, ChildOf(parent)))
+            .id();
         commands.spawn((
             Node { column_gap: px(10), align_items: AlignItems::Center, ..default() },
             ChildOf(col),
@@ -91,8 +89,26 @@ impl TurnGame for Board {
                 ChildOf(grid),
                 children![
                     // Territory estimate: a small square tinted towards the likely owner.
-                    (Owner(p), Pickable::IGNORE, Node { width: px(8), height: px(8), position_type: PositionType::Absolute, border_radius: BorderRadius::all(px(2)), ..default() }, BackgroundColor(Color::NONE)),
-                    (Stone(p), Pickable::IGNORE, Node { width: Val::Percent(86.0), height: Val::Percent(86.0), border: UiRect::all(px(2)), border_radius: BorderRadius::MAX, position_type: PositionType::Absolute, ..default() }, BackgroundColor(Color::NONE), BorderColor::all(Color::NONE)),
+                    (
+                        Owner(p),
+                        Pickable::IGNORE,
+                        Node { width: px(8), height: px(8), position_type: PositionType::Absolute, border_radius: BorderRadius::all(px(2)), ..default() },
+                        BackgroundColor(Color::NONE)
+                    ),
+                    (
+                        Stone(p),
+                        Pickable::IGNORE,
+                        Node {
+                            width: Val::Percent(86.0),
+                            height: Val::Percent(86.0),
+                            border: UiRect::all(px(2)),
+                            border_radius: BorderRadius::MAX,
+                            position_type: PositionType::Absolute,
+                            ..default()
+                        },
+                        BackgroundColor(Color::NONE),
+                        BorderColor::all(Color::NONE)
+                    ),
                     (mono("", 9.0, MUTED), PointEval(p)),
                 ],
             ));

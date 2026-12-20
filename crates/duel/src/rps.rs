@@ -1,7 +1,7 @@
 //! Rock Paper Scissors over a configurable number of rounds.
 
-use crate::model::{Model, Seq};
 use crate::Duel;
+use crate::model::{Model, Seq};
 use game_core::{GameKind, Seat};
 
 pub const NAMES: [&str; 3] = ["Rock", "Paper", "Scissors"];

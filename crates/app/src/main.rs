@@ -4,22 +4,22 @@
 mod air_hockey_screen;
 mod anim;
 mod billiards_screen;
+mod blackjack_screen;
+mod checkers_screen;
 mod chess_screen;
 mod connect_four_screen;
 mod diagnostics;
-mod history_ui;
-mod pixel_face;
-mod blackjack_screen;
-mod checkers_screen;
 mod duel_screen;
 mod go_screen;
 mod gomoku_screen;
+mod history_ui;
+mod pixel_face;
 mod profile;
 mod reversi_screen;
 mod sound;
-mod update;
 mod theme;
 mod turn_screen;
+mod update;
 
 use bevy::picking::Pickable;
 use bevy::picking::hover::Hovered;
@@ -56,11 +56,7 @@ fn main() {
                 // ARENA_SIZE=WxH overrides the window size (used to check small screens).
                 resolution: std::env::var("ARENA_SIZE")
                     .ok()
-                    .and_then(|v| {
-                        v.split_once('x').and_then(|(w, h)| {
-                            Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?))
-                        })
-                    })
+                    .and_then(|v| v.split_once('x').and_then(|(w, h)| Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?))))
                     .unwrap_or((1600, 980))
                     .into(),
                 ..default()
@@ -104,8 +100,22 @@ fn main() {
     .add_systems(OnEnter(AppState::Go), anim::spawn_screen_fade)
     .add_systems(Update, (button_hover, wheel_scroll, fit_to_window))
     .add_observer(on_nav_action)
-    .add_plugins((connect_four_screen::ConnectFourPlugin, chess_screen::ChessPlugin, air_hockey_screen::AirHockeyPlugin, billiards_screen::BilliardsPlugin, reversi_screen::ReversiPlugin, gomoku_screen::GomokuPlugin, checkers_screen::CheckersPlugin, go_screen::GoPlugin))
-    .add_plugins((duel_screen::DuelPlugin::<duel::rps::Rps>::default(), duel_screen::DuelPlugin::<duel::cipher::Cipher>::default(), duel_screen::DuelPlugin::<duel::equilibrium::Equilibrium>::default(), blackjack_screen::BlackjackPlugin));
+    .add_plugins((
+        connect_four_screen::ConnectFourPlugin,
+        chess_screen::ChessPlugin,
+        air_hockey_screen::AirHockeyPlugin,
+        billiards_screen::BilliardsPlugin,
+        reversi_screen::ReversiPlugin,
+        gomoku_screen::GomokuPlugin,
+        checkers_screen::CheckersPlugin,
+        go_screen::GoPlugin,
+    ))
+    .add_plugins((
+        duel_screen::DuelPlugin::<duel::rps::Rps>::default(),
+        duel_screen::DuelPlugin::<duel::cipher::Cipher>::default(),
+        duel_screen::DuelPlugin::<duel::equilibrium::Equilibrium>::default(),
+        blackjack_screen::BlackjackPlugin,
+    ));
     if let Some(dir) = self_test {
         app.insert_resource(turn_screen::SelfTest::new(dir));
         app.add_systems(Update, home_self_test.run_if(in_state(AppState::Menu)));
@@ -131,17 +141,7 @@ pub fn screen_root(commands: &mut Commands, state: AppState) -> Entity {
             },
         ))
         .id();
-    let content = commands
-        .spawn((
-            Node {
-                flex_grow: 1.0,
-                min_height: px(0),
-                column_gap: px(22),
-                ..default()
-            },
-            ChildOf(root),
-        ))
-        .id();
+    let content = commands.spawn((Node { flex_grow: 1.0, min_height: px(0), column_gap: px(22), ..default() }, ChildOf(root))).id();
     spawn_dock(commands, root, state);
     content
 }
@@ -167,13 +167,22 @@ struct HomeTile;
 
 fn spawn_home(mut commands: Commands) {
     let content = screen_root(&mut commands, AppState::Menu);
-    let row = commands
-        .spawn((Node { flex_grow: 1.0, column_gap: px(28), align_items: AlignItems::Stretch, min_height: px(0), ..default() }, ChildOf(content)))
-        .id();
+    let row =
+        commands.spawn((Node { flex_grow: 1.0, column_gap: px(28), align_items: AlignItems::Stretch, min_height: px(0), ..default() }, ChildOf(content))).id();
 
     // Left: dot-matrix title, tagline, display settings.
     let left = commands
-        .spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(18), flex_grow: 1.0, justify_content: JustifyContent::SpaceBetween, padding: UiRect::all(px(8)), ..default() }, ChildOf(row)))
+        .spawn((
+            Node {
+                flex_direction: FlexDirection::Column,
+                row_gap: px(18),
+                flex_grow: 1.0,
+                justify_content: JustifyContent::SpaceBetween,
+                padding: UiRect::all(px(8)),
+                ..default()
+            },
+            ChildOf(row),
+        ))
         .id();
     let hero = commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(22), ..default() }, ChildOf(left))).id();
     commands.spawn((mono(spaced("Science of competition"), 14.0, INK), ChildOf(hero)));
@@ -194,10 +203,7 @@ fn spawn_home(mut commands: Commands) {
     }
     for (game, a) in rows.iter().take(6) {
         let low = if a.n < game_core::stats::MIN_OBSERVATIONS { "  low data" } else { "" };
-        commands.spawn((
-            mono(format!("{game:<14} {:>4.0}% accuracy   n={}{low}", a.mean().unwrap_or(0.0), a.n), 11.0, INK),
-            ChildOf(prof),
-        ));
+        commands.spawn((mono(format!("{game:<14} {:>4.0}% accuracy   n={}{low}", a.mean().unwrap_or(0.0), a.n), 11.0, INK), ChildOf(prof)));
     }
     // Same toggle style as the game screens: on the grey background, ink captions.
     commands.spawn((
@@ -224,7 +230,15 @@ fn spawn_home(mut commands: Commands) {
     // The scroller is capped at the row's height so the tiles overflow it and scroll.
     let scroller = commands
         .spawn((
-            Node { width: px(900), flex_shrink: 0.0, min_height: px(0), max_height: percent(100), overflow: Overflow::scroll_y(), align_self: AlignSelf::FlexStart, ..default() },
+            Node {
+                width: px(900),
+                flex_shrink: 0.0,
+                min_height: px(0),
+                max_height: percent(100),
+                overflow: Overflow::scroll_y(),
+                align_self: AlignSelf::FlexStart,
+                ..default()
+            },
             ScrollPosition::default(),
             ScrollArea,
             Hovered::default(),
@@ -272,10 +286,7 @@ fn spawn_home(mut commands: Commands) {
                 (
                     Node { flex_direction: FlexDirection::Column, row_gap: px(10), ..default() },
                     Pickable::IGNORE,
-                    children![
-                        strong(name, 24.0, TEXT),
-                        text(about, 13.0, MUTED),
-                    ],
+                    children![strong(name, 24.0, TEXT), text(about, 13.0, MUTED),],
                 ),
                 (
                     Node { justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::Center, ..default() },
@@ -283,7 +294,14 @@ fn spawn_home(mut commands: Commands) {
                     children![
                         mono(tag, 11.0, FAINT),
                         (
-                            Node { width: px(44), height: px(44), border_radius: BorderRadius::MAX, justify_content: JustifyContent::Center, align_items: AlignItems::Center, ..default() },
+                            Node {
+                                width: px(44),
+                                height: px(44),
+                                border_radius: BorderRadius::MAX,
+                                justify_content: JustifyContent::Center,
+                                align_items: AlignItems::Center,
+                                ..default()
+                            },
                             BackgroundColor(CARD_LIGHT),
                             Pickable::IGNORE,
                             children![icon(icons::PLAY, 20.0, INK)],
@@ -296,7 +314,13 @@ fn spawn_home(mut commands: Commands) {
 }
 
 /// Self-test for the home screen: one screenshot, then exit.
-fn home_self_test(mut commands: Commands, mut t: ResMut<turn_screen::SelfTest>, time: Res<Time>, mut scroll: Query<&mut ScrollPosition, With<ScrollArea>>, mut exit: MessageWriter<AppExit>) {
+fn home_self_test(
+    mut commands: Commands,
+    mut t: ResMut<turn_screen::SelfTest>,
+    time: Res<Time>,
+    mut scroll: Query<&mut ScrollPosition, With<ScrollArea>>,
+    mut exit: MessageWriter<AppExit>,
+) {
     use bevy::render::view::screenshot::{Screenshot, save_to_disk};
     t.timer += time.delta_secs();
     if t.step == 0 && t.timer > 1.5 {
@@ -316,7 +340,11 @@ fn home_self_test(mut commands: Commands, mut t: ResMut<turn_screen::SelfTest>, 
 
 /// Home tiles lighten on hover.
 #[allow(clippy::type_complexity)]
-fn home_tile_hover(motion: Res<anim::Motion>, mut commands: Commands, mut q: Query<(Entity, &Hovered, &BackgroundColor, Option<&mut anim::AnimatedBg>), (With<HomeTile>, Changed<Hovered>)>) {
+fn home_tile_hover(
+    motion: Res<anim::Motion>,
+    mut commands: Commands,
+    mut q: Query<(Entity, &Hovered, &BackgroundColor, Option<&mut anim::AnimatedBg>), (With<HomeTile>, Changed<Hovered>)>,
+) {
     for (e, h, bg, a) in &mut q {
         let to = if h.get() { BUTTON_HOVER } else { CARD };
         let d = motion.dur(anim::durations::HOVER);

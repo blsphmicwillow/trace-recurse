@@ -217,7 +217,13 @@ impl SearchGame for Board {
         };
         let material = score(me) - score(me.other());
         // Ahead on material: trading down makes the win easier.
-        let trade = if material > 50 { (24 - self.total() as i32) * 3 } else if material < -50 { -(24 - self.total() as i32) * 3 } else { 0 };
+        let trade = if material > 50 {
+            (24 - self.total() as i32) * 3
+        } else if material < -50 {
+            -(24 - self.total() as i32) * 3
+        } else {
+            0
+        };
         material + trade
     }
     fn hash(&self) -> u64 {

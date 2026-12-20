@@ -45,11 +45,7 @@ impl Board {
     }
 
     pub fn to_move(&self) -> Seat {
-        if self.moves.is_multiple_of(2) {
-            Seat::First
-        } else {
-            Seat::Second
-        }
+        if self.moves.is_multiple_of(2) { Seat::First } else { Seat::Second }
     }
 
     pub fn can_play(&self, col: u8) -> bool {
@@ -84,10 +80,7 @@ impl Board {
 
     /// Empty cells that would complete four for the side to move / the opponent.
     pub fn threats(&self) -> (u64, u64) {
-        (
-            winning_cells(self.current, self.mask),
-            winning_cells(self.opponent(), self.mask),
-        )
+        (winning_cells(self.current, self.mask), winning_cells(self.opponent(), self.mask))
     }
 
     /// Columns where the opponent wins next turn unless we play there.
@@ -114,16 +107,8 @@ impl Board {
         if self.mask & bit == 0 {
             return None;
         }
-        let first = if self.moves.is_multiple_of(2) {
-            self.current
-        } else {
-            self.opponent()
-        };
-        Some(if first & bit != 0 {
-            Seat::First
-        } else {
-            Seat::Second
-        })
+        let first = if self.moves.is_multiple_of(2) { self.current } else { self.opponent() };
+        Some(if first & bit != 0 { Seat::First } else { Seat::Second })
     }
 
     /// The four cells of a completed line, for highlighting. Empty if nobody has won.
@@ -149,9 +134,7 @@ impl Board {
 
     /// Immediate win, or the single forced block: such moves are never "brilliant".
     pub fn is_obvious(&self, col: u8) -> bool {
-        self.is_winning_move(col)
-            || (self.opponent_immediate_threats() & column_mask(col) != 0
-                && self.opponent_immediate_threats().count_ones() == 1)
+        self.is_winning_move(col) || (self.opponent_immediate_threats() & column_mask(col) != 0 && self.opponent_immediate_threats().count_ones() == 1)
     }
 
     pub fn legal_columns(&self) -> impl Iterator<Item = u8> + '_ {
@@ -238,8 +221,7 @@ impl SearchGame for Board {
         };
         // Threats the opponent must answer right now are worth more than distant ones.
         let urgent = (theirs & playable).count_ones() as i32;
-        40 * (mine.count_ones() as i32 - theirs.count_ones() as i32) - 60 * urgent
-            + 4 * (centre(self.current) - centre(self.opponent()))
+        40 * (mine.count_ones() as i32 - theirs.count_ones() as i32) - 60 * urgent + 4 * (centre(self.current) - centre(self.opponent()))
     }
 
     fn hash(&self) -> u64 {
@@ -280,14 +262,8 @@ mod tests {
 
     #[test]
     fn vertical_horizontal_and_diagonal_wins() {
-        assert_eq!(
-            from_moves(&[0, 1, 0, 1, 0, 1, 0]).winner(),
-            Some(Seat::First)
-        );
-        assert_eq!(
-            from_moves(&[0, 0, 1, 1, 2, 2, 3]).winner(),
-            Some(Seat::First)
-        );
+        assert_eq!(from_moves(&[0, 1, 0, 1, 0, 1, 0]).winner(), Some(Seat::First));
+        assert_eq!(from_moves(&[0, 0, 1, 1, 2, 2, 3]).winner(), Some(Seat::First));
         // Diagonal / for First: (0,0) (1,1) (2,2) (3,3)
         let b = from_moves(&[0, 1, 1, 2, 2, 3, 2, 3, 3, 6, 3]);
         assert_eq!(b.winner(), Some(Seat::First));
@@ -305,10 +281,7 @@ mod tests {
     #[test]
     fn draw_on_full_board() {
         // Column-pair filling pattern that never makes four.
-        let seq = [
-            0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 2, 3, 2, 3, 2, 3, 3, 2, 3, 2, 3, 2, 4, 5, 4, 5, 4,
-            5, 5, 4, 5, 4, 5, 4, 6, 6, 6, 6, 6, 6,
-        ];
+        let seq = [0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 2, 3, 2, 3, 2, 3, 3, 2, 3, 2, 3, 2, 4, 5, 4, 5, 4, 5, 5, 4, 5, 4, 5, 4, 6, 6, 6, 6, 6, 6];
         let b = from_moves(&seq);
         assert!(b.is_full());
         assert_eq!(b.winner(), None);
@@ -319,32 +292,10 @@ mod tests {
         let stop = AtomicBool::new(false);
         let mut s = Searcher::<Board>::new(16);
         let win = from_moves(&[0, 1, 0, 1, 0, 1]);
-        let r = s
-            .search(
-                &win,
-                Limits {
-                    max_depth: 4,
-                    time_ms: None,
-                },
-                &stop,
-                WIN_SCALE,
-                |_| {},
-            )
-            .unwrap();
+        let r = s.search(&win, Limits { max_depth: 4, time_ms: None }, &stop, WIN_SCALE, |_| {}).unwrap();
         assert_eq!(r.best, 0);
         let block = from_moves(&[0, 1, 0, 1, 0]);
-        let r = s
-            .search(
-                &block,
-                Limits {
-                    max_depth: 4,
-                    time_ms: None,
-                },
-                &stop,
-                WIN_SCALE,
-                |_| {},
-            )
-            .unwrap();
+        let r = s.search(&block, Limits { max_depth: 4, time_ms: None }, &stop, WIN_SCALE, |_| {}).unwrap();
         assert_eq!(r.best, 0);
     }
 
@@ -352,22 +303,8 @@ mod tests {
     fn deep_search_proves_late_positions() {
         let stop = AtomicBool::new(false);
         let mut s = Searcher::<Board>::new(18);
-        let b = from_moves(&[
-            0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 2, 3, 2, 3, 2, 3, 3, 2, 3, 2, 3, 2, 4, 5, 4, 5, 4,
-            5,
-        ]);
-        let r = s
-            .search(
-                &b,
-                Limits {
-                    max_depth: 42,
-                    time_ms: None,
-                },
-                &stop,
-                WIN_SCALE,
-                |_| {},
-            )
-            .unwrap();
+        let b = from_moves(&[0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 2, 3, 2, 3, 2, 3, 3, 2, 3, 2, 3, 2, 4, 5, 4, 5, 4, 5]);
+        let r = s.search(&b, Limits { max_depth: 42, time_ms: None }, &stop, WIN_SCALE, |_| {}).unwrap();
         assert!(r.progress.ranked.iter().all(|c| c.evaluation.is_proven()));
     }
 

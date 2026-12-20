@@ -235,17 +235,12 @@ impl Position {
     }
 
     pub fn king(&self, c: Color) -> u8 {
-        self.board
-            .iter()
-            .position(|p| *p == Some(Piece { color: c, kind: Kind::King }))
-            .expect("position has a king") as u8
+        self.board.iter().position(|p| *p == Some(Piece { color: c, kind: Kind::King })).expect("position has a king") as u8
     }
 
     /// Is `sq` attacked by any piece of colour `by`?
     pub fn attacked(&self, sq: u8, by: Color) -> bool {
-        let has = |s: Option<u8>, kinds: &[Kind]| {
-            s.and_then(|s| self.board[s as usize]).is_some_and(|p| p.color == by && kinds.contains(&p.kind))
-        };
+        let has = |s: Option<u8>, kinds: &[Kind]| s.and_then(|s| self.board[s as usize]).is_some_and(|p| p.color == by && kinds.contains(&p.kind));
         let pawn_dr = if by == Color::White { -1 } else { 1 };
         if has(offset(sq, -1, pawn_dr), &[Kind::Pawn]) || has(offset(sq, 1, pawn_dr), &[Kind::Pawn]) {
             return true;
@@ -456,16 +451,11 @@ impl Position {
     }
 
     pub fn is_capture(&self, m: Move) -> bool {
-        self.board[m.to as usize].is_some()
-            || (self.ep == Some(m.to) && self.board[m.from as usize].is_some_and(|p| p.kind == Kind::Pawn))
+        self.board[m.to as usize].is_some() || (self.ep == Some(m.to) && self.board[m.from as usize].is_some_and(|p| p.kind == Kind::Pawn))
     }
 
     pub fn captured(&self, m: Move) -> Option<Kind> {
-        if self.is_capture(m) {
-            Some(self.board[m.to as usize].map_or(Kind::Pawn, |p| p.kind))
-        } else {
-            None
-        }
+        if self.is_capture(m) { Some(self.board[m.to as usize].map_or(Kind::Pawn, |p| p.kind)) } else { None }
     }
 
     pub fn is_castle(&self, m: Move) -> bool {
@@ -474,11 +464,7 @@ impl Position {
 
     pub fn status(&self) -> Status {
         if !self.has_legal_move() {
-            return if self.in_check() {
-                Status::Checkmate { winner: self.side.other() }
-            } else {
-                Status::Stalemate
-            };
+            return if self.in_check() { Status::Checkmate { winner: self.side.other() } } else { Status::Stalemate };
         }
         if self.halfmove >= 100 {
             return Status::FiftyMoves;
@@ -528,11 +514,8 @@ impl Position {
             s
         } else {
             let mut s = piece.kind.letter().to_string();
-            let rivals: Vec<Move> = self
-                .legal_moves()
-                .into_iter()
-                .filter(|o| o.to == m.to && o.from != m.from && self.board[o.from as usize] == Some(piece))
-                .collect();
+            let rivals: Vec<Move> =
+                self.legal_moves().into_iter().filter(|o| o.to == m.to && o.from != m.from && self.board[o.from as usize] == Some(piece)).collect();
             if !rivals.is_empty() {
                 let same_file = rivals.iter().any(|o| file(o.from) == file(m.from));
                 let same_rank = rivals.iter().any(|o| rank(o.from) == rank(m.from));

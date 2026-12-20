@@ -60,12 +60,20 @@ impl Ease {
             Ease::CubicIn => t * t * t,
             Ease::CubicOut => 1.0 - (1.0 - t).powi(3),
             Ease::CubicInOut => {
-                if t < 0.5 { 4.0 * t * t * t } else { 1.0 - (-2.0 * t + 2.0).powi(3) / 2.0 }
+                if t < 0.5 {
+                    4.0 * t * t * t
+                } else {
+                    1.0 - (-2.0 * t + 2.0).powi(3) / 2.0
+                }
             }
             Ease::QuinticIn => t.powi(5),
             Ease::QuinticOut => 1.0 - (1.0 - t).powi(5),
             Ease::QuinticInOut => {
-                if t < 0.5 { 16.0 * t.powi(5) } else { 1.0 - (-2.0 * t + 2.0).powi(5) / 2.0 }
+                if t < 0.5 {
+                    16.0 * t.powi(5)
+                } else {
+                    1.0 - (-2.0 * t + 2.0).powi(5) / 2.0
+                }
             }
         }
     }
@@ -92,12 +100,7 @@ impl Lerp for Color {
     fn lerp_to(self, to: Color, t: f32) -> Color {
         // Linear-light mixing avoids muddy midpoints.
         let (a, b) = (self.to_linear(), to.to_linear());
-        Color::LinearRgba(LinearRgba::new(
-            a.red.lerp_to(b.red, t),
-            a.green.lerp_to(b.green, t),
-            a.blue.lerp_to(b.blue, t),
-            a.alpha.lerp_to(b.alpha, t),
-        ))
+        Color::LinearRgba(LinearRgba::new(a.red.lerp_to(b.red, t), a.green.lerp_to(b.green, t), a.blue.lerp_to(b.blue, t), a.alpha.lerp_to(b.alpha, t)))
     }
 }
 
@@ -300,8 +303,7 @@ pub struct AnimPlugin;
 
 impl Plugin for AnimPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<Motion>()
-            .add_systems(Update, (animate_bg, animate_slide, animate_screen_fade, animate_pulse));
+        app.init_resource::<Motion>().add_systems(Update, (animate_bg, animate_slide, animate_screen_fade, animate_pulse));
     }
 }
 

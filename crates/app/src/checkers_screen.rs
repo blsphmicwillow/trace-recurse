@@ -29,11 +29,8 @@ impl TurnGame for Board {
     const STATE: AppState = AppState::Checkers;
     const TITLE: &'static str = "Checkers";
     const WIN_SCALE: f32 = WIN_SCALE;
-    const FEATURES: &'static [(&'static str, &'static str)] = &[
-        ("sacrifice", "Sacrifice rate"),
-        ("longest_capture", "Takes the longest jump"),
-        ("endgame_accuracy", "Endgame accuracy"),
-    ];
+    const FEATURES: &'static [(&'static str, &'static str)] =
+        &[("sacrifice", "Sacrifice rate"), ("longest_capture", "Takes the longest jump"), ("endgame_accuracy", "Endgame accuracy")];
     const MISTAKE_PREFIXES: &'static [&'static str] = &["Missed", "Left"];
     const SELFTEST_DEPTH: u32 = 3;
     const SELFTEST_MOVES: usize = 200;
@@ -65,7 +62,14 @@ impl TurnGame for Board {
     fn spawn_board(commands: &mut Commands, parent: Entity) {
         let grid = commands
             .spawn((
-                Node { display: Display::Grid, grid_template_columns: RepeatedGridTrack::px(8, CELL), grid_template_rows: RepeatedGridTrack::px(8, CELL), row_gap: px(3), column_gap: px(3), ..default() },
+                Node {
+                    display: Display::Grid,
+                    grid_template_columns: RepeatedGridTrack::px(8, CELL),
+                    grid_template_rows: RepeatedGridTrack::px(8, CELL),
+                    row_gap: px(3),
+                    column_gap: px(3),
+                    ..default()
+                },
                 ChildOf(parent),
             ))
             .id();
@@ -84,7 +88,16 @@ impl TurnGame for Board {
                     p.spawn((
                         Piece(sq),
                         Pickable::IGNORE,
-                        Node { width: px(CELL - 14.0), height: px(CELL - 14.0), border: UiRect::all(px(3)), border_radius: BorderRadius::MAX, position_type: PositionType::Absolute, justify_content: JustifyContent::Center, align_items: AlignItems::Center, ..default() },
+                        Node {
+                            width: px(CELL - 14.0),
+                            height: px(CELL - 14.0),
+                            border: UiRect::all(px(3)),
+                            border_radius: BorderRadius::MAX,
+                            position_type: PositionType::Absolute,
+                            justify_content: JustifyContent::Center,
+                            align_items: AlignItems::Center,
+                            ..default()
+                        },
                         BackgroundColor(Color::NONE),
                         BorderColor::all(Color::NONE),
                         children![(
