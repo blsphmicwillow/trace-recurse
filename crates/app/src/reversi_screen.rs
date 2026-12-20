@@ -3,7 +3,7 @@
 use crate::AppState;
 use crate::theme::*;
 use crate::turn_screen::*;
-use baseline_ai::{Limits, SearchGame};
+use baseline_ai::Limits;
 use bevy::picking::Pickable;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;

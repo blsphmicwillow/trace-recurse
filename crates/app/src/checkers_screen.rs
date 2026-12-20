@@ -112,6 +112,7 @@ struct Crown(u8);
 #[derive(Component)]
 struct SquareEval(u8);
 
+#[allow(clippy::too_many_arguments)]
 fn on_cell(
     ev: On<Activate>,
     actions: Query<&UiAction>,
