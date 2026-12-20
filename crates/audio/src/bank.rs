@@ -66,6 +66,10 @@ sounds!(
     CardDeal,
     CardFlip,
     ChipStack,
+    // Battleship
+    Splash,
+    Explosion,
+    ShipSunk,
     // AI identity
     AiSearchStart,
     AiSearchDone,
@@ -260,6 +264,20 @@ pub fn recipe(s: Sound) -> Vec<Tone> {
         ChipStack => {
             [0.0, 0.035, 0.06, 0.09].iter().enumerate().flat_map(|(i, &at)| shifted(plastic(0.82 + 0.05 * i as f32), at, 0.8 - 0.12 * i as f32)).collect()
         }
+        // Water: a soft filtered noise plume with a low plop.
+        Splash => vec![Tone::new(Noise, 1.0, Adsr::tone(0.01, 0.5, 0.35), 0.4).hold(0.05).filter(BandPass, 1400.0, 0.9), ping(180.0, 0.08, 0.35).glide(90.0)],
+        // A muffled detonation: low noise burst over a falling sine thump.
+        Explosion => vec![
+            Tone::new(Noise, 1.0, Adsr::tone(0.004, 0.6, 0.5), 0.6).hold(0.04).filter(LowPass, 700.0, 0.8),
+            ping(110.0, 0.25, 0.7).glide(45.0),
+            tick(2600.0, 0.02, 0.3),
+        ],
+        // Sinking: a long low rumble with a descending groan.
+        ShipSunk => vec![
+            Tone::new(Noise, 1.0, Adsr::tone(0.02, 0.7, 1.0), 0.5).hold(0.5).filter(LowPass, 400.0, 0.7),
+            tone(Triangle, 140.0, 0.05, 0.7, 0.5, 0.35).glide(60.0),
+            ping(90.0, 0.3, 0.5).glide(40.0),
+        ],
         Whoosh => vec![Tone::new(Noise, 1.0, Adsr::tone(0.06, 0.8, 0.12), 0.35).hold(0.08).filter(BandPass, 900.0, 1.6)],
         Goal => vec![
             ping(85.0, 0.35, 0.8).glide(45.0),
@@ -301,6 +319,7 @@ fn level(s: Sound) -> f32 {
     match s {
         PaddleHit | WallHit | BallClick => 0.5,
         CardDeal | CardFlip | ChipStack => 0.6,
+        Explosion | ShipSunk => 0.7,
         DiscLand | Error => 0.55,
         PiecePlace | Castle | Pocket | ClassBlunder => 0.6,
         CueStrike | ClassMistake => 0.7,

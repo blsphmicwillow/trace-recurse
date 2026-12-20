@@ -259,6 +259,7 @@ dependencies = [
  "air_hockey",
  "audio",
  "baseline_ai",
+ "battleship",
  "bevy",
  "billiards",
  "blackjack",
@@ -495,6 +496,10 @@ version = "0.1.0"
 dependencies = [
  "game_core",
 ]
+
+[[package]]
+name = "battleship"
+version = "0.1.0"
 
 [[package]]
 name = "bevy"

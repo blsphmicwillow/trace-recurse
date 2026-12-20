@@ -3,6 +3,7 @@
 
 mod air_hockey_screen;
 mod anim;
+mod battleship_screen;
 mod billiards_screen;
 mod blackjack_screen;
 mod checkers_screen;
@@ -43,6 +44,7 @@ pub enum AppState {
     Cipher,
     Equilibrium,
     Blackjack,
+    Battleship,
 }
 
 fn main() {
@@ -80,6 +82,7 @@ fn main() {
         (Some(_), Ok("cipher")) => AppState::Cipher,
         (Some(_), Ok("equilibrium")) => AppState::Equilibrium,
         (Some(_), Ok("blackjack")) => AppState::Blackjack,
+        (Some(_), Ok("battleship")) => AppState::Battleship,
         (Some(_), _) => AppState::ConnectFour,
     })
     // Fonts must exist before the first screen spawns (initial OnEnter runs before Startup).
@@ -115,6 +118,7 @@ fn main() {
         duel_screen::DuelPlugin::<duel::cipher::Cipher>::default(),
         duel_screen::DuelPlugin::<duel::equilibrium::Equilibrium>::default(),
         blackjack_screen::BlackjackPlugin,
+        battleship_screen::BattleshipPlugin,
     ));
     if let Some(dir) = self_test {
         app.insert_resource(turn_screen::SelfTest::new(dir));
@@ -160,10 +164,26 @@ const GAME_INFO: &[(AppState, &str, &str)] = &[
     (AppState::Cipher, "Original. Pick a symbol and guess the AI's. Entropy analysis shows how readable you are.", "Prediction  /  entropy"),
     (AppState::Equilibrium, "Original. Split energy between attack, defence and investment against a game-theoretic AI.", "Game theory  /  mixed"),
     (AppState::Blackjack, "Exact expected values by dynamic programming, checked by Monte Carlo. Play the dealer or race the AI.", "DP  /  Monte Carlo"),
+    (
+        AppState::Battleship,
+        "Bayesian targeting over every fleet consistent with your board, with a prior learned from how you place ships.",
+        "Bayesian  /  sampling",
+    ),
 ];
 
 #[derive(Component)]
 struct HomeTile;
+
+/// Library sections on the home screen.
+const CATEGORIES: [&str; 4] = ["Strategy", "Cards and Dice", "Sports and Physics", "Puzzles and Arcade"];
+
+fn category(s: AppState) -> usize {
+    match s {
+        AppState::Blackjack => 1,
+        AppState::AirHockey | AppState::Billiards => 2,
+        _ => 0,
+    }
+}
 
 fn spawn_home(mut commands: Commands) {
     let content = screen_root(&mut commands, AppState::Menu);
@@ -245,22 +265,40 @@ fn spawn_home(mut commands: Commands) {
             ChildOf(row),
         ))
         .id();
-    let grid = commands
-        .spawn((
-            Node {
-                display: Display::Grid,
-                grid_template_columns: RepeatedGridTrack::flex(3, 1.0),
-                grid_auto_rows: vec![GridTrack::px(268.0)],
-                row_gap: px(16),
-                column_gap: px(16),
-                width: percent(100),
-                align_content: AlignContent::Start,
-                ..default()
-            },
-            ChildOf(scroller),
-        ))
-        .id();
-    for (i, &(state, about, tag)) in GAME_INFO.iter().enumerate() {
+    let sections = commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(14), width: percent(100), ..default() }, ChildOf(scroller))).id();
+    let mut grids = [Entity::PLACEHOLDER; CATEGORIES.len()];
+    for (k, title) in CATEGORIES.iter().enumerate() {
+        // Categories without games yet are left out rather than shown empty.
+        if !GAME_INFO.iter().any(|g| category(g.0) == k) {
+            continue;
+        }
+        let n = GAME_INFO.iter().filter(|g| category(g.0) == k).count();
+        commands.spawn((
+            Node { column_gap: px(14), align_items: AlignItems::Center, padding: UiRect::top(px(if k == 0 { 0.0 } else { 10.0 })), ..default() },
+            ChildOf(sections),
+            children![mono(spaced(title), 12.0, INK), mono(format!("/  {n}"), 11.0, INK)],
+        ));
+        grids[k] = commands
+            .spawn((
+                Node {
+                    display: Display::Grid,
+                    grid_template_columns: RepeatedGridTrack::flex(3, 1.0),
+                    grid_auto_rows: vec![GridTrack::px(268.0)],
+                    row_gap: px(16),
+                    column_gap: px(16),
+                    width: percent(100),
+                    align_content: AlignContent::Start,
+                    ..default()
+                },
+                ChildOf(sections),
+            ))
+            .id();
+    }
+    // Tiles in display order (by category), numbered as they appear.
+    let mut ordered: Vec<_> = GAME_INFO.iter().collect();
+    ordered.sort_by_key(|g| category(g.0));
+    for (i, &&(state, about, tag)) in ordered.iter().enumerate() {
+        let grid = grids[category(state)];
         let (glyph, name) = NAV.iter().find(|(s, ..)| *s == state).map(|&(_, g, n)| (g, n)).unwrap_or((icons::PLAY, "Game"));
         commands.spawn((
             Button,

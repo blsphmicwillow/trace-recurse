@@ -242,6 +242,16 @@ pub enum UiAction {
     CycleBet,
     /// Blackjack: toggle the AI competitor seat.
     ToggleVersus,
+    /// Battleship: select the ship to place (fleet index).
+    ShipSelect(u8),
+    /// Battleship: rotate the ship being placed.
+    RotateShip,
+    /// Battleship: place the whole fleet at random.
+    RandomFleet,
+    /// Battleship: start the battle once the fleet is placed.
+    StartBattle,
+    /// Battleship: show the probability heatmap over the AI's waters.
+    ToggleCoach,
     /// Chess promotion choice (index into `chess::Kind`: 1 knight .. 4 queen).
     Promote(u8),
     Inspect(usize),
@@ -377,6 +387,7 @@ pub const NAV: &[(AppState, char, &str)] = &[
     (AppState::Cipher, icons::CIPHER, "Cipher"),
     (AppState::Equilibrium, icons::EQUILIBRIUM, "Equilibrium"),
     (AppState::Blackjack, icons::CARDS, "Blackjack"),
+    (AppState::Battleship, icons::SHIP, "Battleship"),
 ];
 
 /// Bottom dock of round buttons: white = current screen.
