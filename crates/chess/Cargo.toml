@@ -1,0 +1,12 @@
+[package]
+name = "chess"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+game_core = { path = "../game_core" }
+baseline_ai = { path = "../baseline_ai" }
+serde = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }

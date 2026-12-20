@@ -1,0 +1,359 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+//! TRACE RECURSE desktop application: Bevy shell, home screen and game screens.
+
+mod air_hockey_screen;
+mod anim;
+mod billiards_screen;
+mod chess_screen;
+mod connect_four_screen;
+mod diagnostics;
+mod history_ui;
+mod pixel_face;
+mod sound;
+mod update;
+mod theme;
+mod turn_screen;
+
+use bevy::picking::Pickable;
+use bevy::picking::hover::Hovered;
+use bevy::prelude::*;
+use bevy::ui_widgets::Button;
+use theme::*;
+
+#[derive(States, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum AppState {
+    #[default]
+    Menu,
+    ConnectFour,
+    Chess,
+    AirHockey,
+    Billiards,
+}
+
+fn main() {
+    // ARENA_SELFTEST=<dir>: play one automated game, save screenshots there, then exit.
+    let self_test = std::env::var_os("ARENA_SELFTEST").map(std::path::PathBuf::from);
+    let mut app = App::new();
+    app.add_plugins(
+        DefaultPlugins.set(WindowPlugin {
+            primary_window: Some(Window {
+                title: "TRACE RECURSE".into(),
+                // ARENA_SIZE=WxH overrides the window size (used to check small screens).
+                resolution: std::env::var("ARENA_SIZE")
+                    .ok()
+                    .and_then(|v| {
+                        v.split_once('x').and_then(|(w, h)| {
+                            Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?))
+                        })
+                    })
+                    .unwrap_or((1600, 980))
+                    .into(),
+                ..default()
+            }),
+            ..default()
+        }),
+    )
+    .insert_resource(ClearColor(BG))
+    // ARENA_SELFTEST_GAME=chess|connect-four picks the screen the self-test plays.
+    .insert_state(match (&self_test, std::env::var("ARENA_SELFTEST_GAME").as_deref()) {
+        (None, _) => AppState::Menu,
+        (Some(_), Ok("chess")) => AppState::Chess,
+        (Some(_), Ok("air-hockey")) => AppState::AirHockey,
+        (Some(_), Ok("billiards")) => AppState::Billiards,
+        (Some(_), Ok("menu")) => AppState::Menu,
+        (Some(_), _) => AppState::ConnectFour,
+    })
+    // Fonts must exist before the first screen spawns (initial OnEnter runs before Startup).
+    .add_systems(PreStartup, load_fonts)
+    .add_systems(Startup, |mut commands: Commands| {
+        commands.spawn(Camera2d);
+    })
+    .add_systems(OnEnter(AppState::Menu), spawn_home)
+    .add_plugins((anim::AnimPlugin, diagnostics::DiagnosticsPlugin, sound::SoundPlugin, update::UpdatePlugin))
+    .add_systems(Update, (update_home_toggles, home_tile_hover).run_if(in_state(AppState::Menu)))
+    .add_observer(on_settings_action)
+    .add_systems(OnEnter(AppState::Menu), anim::spawn_screen_fade)
+    .add_systems(OnEnter(AppState::ConnectFour), anim::spawn_screen_fade)
+    .add_systems(OnEnter(AppState::Chess), anim::spawn_screen_fade)
+    .add_systems(Update, (button_hover, wheel_scroll, fit_to_window))
+    .add_observer(on_nav_action)
+    .add_plugins((connect_four_screen::ConnectFourPlugin, chess_screen::ChessPlugin, air_hockey_screen::AirHockeyPlugin, billiards_screen::BilliardsPlugin));
+    if let Some(dir) = self_test {
+        app.insert_resource(turn_screen::SelfTest::new(dir));
+        app.add_systems(Update, home_self_test.run_if(in_state(AppState::Menu)));
+    }
+    app.run();
+}
+
+/// Root node every screen spawns into: content row on top, dock at the bottom.
+/// Returns the content row.
+pub fn screen_root(commands: &mut Commands, state: AppState) -> Entity {
+    let root = commands
+        .spawn((
+            DespawnOnExit(state),
+            Node {
+                width: percent(100),
+                height: percent(100),
+                flex_direction: FlexDirection::Column,
+                padding: UiRect::all(px(28)),
+                row_gap: px(20),
+                ..default()
+            },
+        ))
+        .id();
+    let content = commands
+        .spawn((
+            Node {
+                flex_grow: 1.0,
+                min_height: px(0),
+                column_gap: px(22),
+                ..default()
+            },
+            ChildOf(root),
+        ))
+        .id();
+    spawn_dock(commands, root, state);
+    content
+}
+
+/// One home tile per game: what the AI actually does there.
+const GAME_INFO: &[(AppState, &str, &str)] = &[
+    (AppState::Chess, "Full rules and an alpha-beta search with quiescence. Every move classified, plus a rough Elo estimate.", "Search  /  depth 1-8"),
+    (AppState::ConnectFour, "Searches up to the whole 42-ply game tree on Expert. Watch threats being found live.", "Search  /  up to 42 ply"),
+    (AppState::AirHockey, "240 Hz physics against an AI limited by reaction time, top speed and aim error.", "Real time  /  240 Hz"),
+    (AppState::Billiards, "8-ball. The AI plays out every candidate shot with its own aim error before it shoots.", "Simulation  /  8-ball"),
+];
+
+#[derive(Component)]
+struct HomeTile;
+
+fn spawn_home(mut commands: Commands) {
+    let content = screen_root(&mut commands, AppState::Menu);
+    let row = commands
+        .spawn((Node { flex_grow: 1.0, column_gap: px(28), align_items: AlignItems::Stretch, min_height: px(0), ..default() }, ChildOf(content)))
+        .id();
+
+    // Left: dot-matrix title, tagline, display settings.
+    let left = commands
+        .spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(18), flex_grow: 1.0, justify_content: JustifyContent::SpaceBetween, padding: UiRect::all(px(8)), ..default() }, ChildOf(row)))
+        .id();
+    let hero = commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(22), ..default() }, ChildOf(left))).id();
+    commands.spawn((mono(spaced("Science of competition"), 14.0, INK), ChildOf(hero)));
+    let title = commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(16), ..default() }, ChildOf(hero))).id();
+    spawn_dots(&mut commands, title, "TRACE", 10.0, TEXT);
+    spawn_dots(&mut commands, title, "RECURSE", 10.0, TEXT);
+    commands.spawn((
+        Node { column_gap: px(10), align_items: AlignItems::Center, ..default() },
+        ChildOf(hero),
+        children![red_dot(), mono("Four games. Live search, simulation and analysis.", 12.0, INK)],
+    ));
+    // Same toggle style as the game screens: on the grey background, ink captions.
+    commands.spawn((
+        Node { flex_direction: FlexDirection::Column, row_gap: px(12), ..default() },
+        ChildOf(left),
+        children![
+            mono(spaced("Display and motion"), 12.0, INK),
+            (
+                Node { column_gap: px(2), justify_content: JustifyContent::SpaceBetween, ..default() },
+                children![
+                    toggle(UiAction::ToggleVsync, icons::TIMER),
+                    toggle(UiAction::CycleFpsCap, icons::TUNE),
+                    toggle(UiAction::ToggleFullscreen, icons::GRID),
+                    toggle(UiAction::ToggleReducedMotion, icons::EYE_OFF),
+                    toggle(UiAction::CycleAnimSpeed, icons::PLAY),
+                    toggle(UiAction::ToggleOverlay, icons::TARGET),
+                ],
+            ),
+            mono("F3  /  performance overlay", 11.0, INK),
+        ],
+    ));
+
+    // Right: 2x2 grid of game tiles; the whole tile starts the game.
+    let grid = commands
+        .spawn((
+            Node {
+                display: Display::Grid,
+                grid_template_columns: RepeatedGridTrack::flex(2, 1.0),
+                grid_template_rows: RepeatedGridTrack::flex(2, 1.0),
+                row_gap: px(16),
+                column_gap: px(16),
+                width: px(760),
+                flex_shrink: 0.0,
+                ..default()
+            },
+            ChildOf(row),
+        ))
+        .id();
+    for (i, &(state, about, tag)) in GAME_INFO.iter().enumerate() {
+        let (glyph, name) = NAV.iter().find(|(s, ..)| *s == state).map(|&(_, g, n)| (g, n)).unwrap_or((icons::PLAY, "Game"));
+        commands.spawn((
+            Button,
+            Hovered::default(),
+            UiAction::Goto(state),
+            HomeTile,
+            Node {
+                flex_direction: FlexDirection::Column,
+                justify_content: JustifyContent::SpaceBetween,
+                padding: UiRect::all(px(26)),
+                border_radius: BorderRadius::all(px(26)),
+                min_height: px(0),
+                ..default()
+            },
+            BackgroundColor(CARD),
+            ChildOf(grid),
+            children![
+                (
+                    Node { justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::Center, ..default() },
+                    Pickable::IGNORE,
+                    children![icon(glyph, 40.0, TEXT), mono(format!("0{}", i + 1), 12.0, FAINT)],
+                ),
+                (
+                    Node { flex_direction: FlexDirection::Column, row_gap: px(10), ..default() },
+                    Pickable::IGNORE,
+                    children![
+                        strong(name, 30.0, TEXT),
+                        text(about, 14.0, MUTED),
+                    ],
+                ),
+                (
+                    Node { justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::Center, ..default() },
+                    Pickable::IGNORE,
+                    children![
+                        mono(tag, 11.0, FAINT),
+                        (
+                            Node { width: px(44), height: px(44), border_radius: BorderRadius::MAX, justify_content: JustifyContent::Center, align_items: AlignItems::Center, ..default() },
+                            BackgroundColor(CARD_LIGHT),
+                            Pickable::IGNORE,
+                            children![icon(icons::PLAY, 20.0, INK)],
+                        ),
+                    ],
+                ),
+            ],
+        ));
+    }
+}
+
+/// Self-test for the home screen: one screenshot, then exit.
+fn home_self_test(mut commands: Commands, mut t: ResMut<turn_screen::SelfTest>, time: Res<Time>, mut exit: MessageWriter<AppExit>) {
+    use bevy::render::view::screenshot::{Screenshot, save_to_disk};
+    t.timer += time.delta_secs();
+    if t.step == 0 && t.timer > 1.5 {
+        commands.spawn(Screenshot::primary_window()).observe(save_to_disk(t.dir.join("home.png")));
+        t.step = 1;
+    } else if t.step == 1 && t.timer > 2.5 {
+        exit.write(AppExit::Success);
+    }
+}
+
+/// Home tiles lighten on hover.
+#[allow(clippy::type_complexity)]
+fn home_tile_hover(motion: Res<anim::Motion>, mut commands: Commands, mut q: Query<(Entity, &Hovered, &BackgroundColor, Option<&mut anim::AnimatedBg>), (With<HomeTile>, Changed<Hovered>)>) {
+    for (e, h, bg, a) in &mut q {
+        let to = if h.get() { BUTTON_HOVER } else { CARD };
+        let d = motion.dur(anim::durations::HOVER);
+        match a {
+            Some(mut a) => a.0.retarget(to, d, anim::Ease::CubicOut),
+            None => {
+                let mut tw = anim::Tween::settled(bg.0);
+                tw.retarget(to, d, anim::Ease::CubicOut);
+                commands.entity(e).insert(anim::AnimatedBg(tw));
+            }
+        }
+    }
+}
+
+/// Display/motion settings buttons on the home screen.
+fn on_settings_action(
+    ev: On<bevy::ui_widgets::Activate>,
+    actions: Query<&UiAction>,
+    mut display: ResMut<diagnostics::Display>,
+    mut motion: ResMut<anim::Motion>,
+) {
+    let Ok(action) = actions.get(ev.entity) else { return };
+    match action {
+        UiAction::ToggleVsync => display.vsync = !display.vsync,
+        UiAction::CycleFpsCap => {
+            let i = diagnostics::FPS_CAPS.iter().position(|&c| c == display.fps_cap).unwrap_or(0);
+            display.fps_cap = diagnostics::FPS_CAPS[(i + 1) % diagnostics::FPS_CAPS.len()];
+        }
+        UiAction::ToggleFullscreen => display.fullscreen = !display.fullscreen,
+        UiAction::ToggleReducedMotion => motion.reduced = !motion.reduced,
+        UiAction::CycleAnimSpeed => {
+            motion.speed = match motion.speed {
+                s if s < 0.75 => 1.0,
+                s if s < 1.5 => 2.0,
+                _ => 0.5,
+            }
+        }
+        UiAction::ToggleOverlay => display.overlay = !display.overlay,
+        _ => {}
+    }
+}
+
+fn update_home_toggles(
+    display: Res<diagnostics::Display>,
+    motion: Res<anim::Motion>,
+    mut captions: Query<(&ToggleCaption, &mut Text)>,
+    mut toggles: Query<(&UiAction, &Children, &mut BackgroundColor), With<Toggle>>,
+    mut icon_colors: Query<&mut TextColor, Without<ToggleCaption>>,
+    added: Query<(), Added<Toggle>>,
+) {
+    if !(display.is_changed() || motion.is_changed() || !added.is_empty()) {
+        return;
+    }
+    for (cap, mut t) in &mut captions {
+        t.0 = match cap.0 {
+            UiAction::ToggleVsync => "VSYNC".into(),
+            UiAction::CycleFpsCap if display.fps_cap == 0 => "NO CAP".into(),
+            UiAction::CycleFpsCap => format!("{} FPS", display.fps_cap),
+            UiAction::ToggleFullscreen => "FULLSCREEN".into(),
+            UiAction::ToggleReducedMotion => "LESS MOTION".into(),
+            UiAction::CycleAnimSpeed => format!("ANIM {}X", motion.speed),
+            UiAction::ToggleOverlay => "OVERLAY".into(),
+            _ => continue,
+        };
+    }
+    for (action, children, mut bg) in &mut toggles {
+        let on = match action {
+            UiAction::ToggleVsync => display.vsync,
+            UiAction::CycleFpsCap => display.fps_cap != 0,
+            UiAction::ToggleFullscreen => display.fullscreen,
+            UiAction::ToggleReducedMotion => motion.reduced,
+            UiAction::CycleAnimSpeed => motion.speed != 1.0,
+            UiAction::ToggleOverlay => display.overlay,
+            _ => continue,
+        };
+        if let Some(&child) = children.first()
+            && let Ok(mut color) = icon_colors.get_mut(child)
+        {
+            paint_toggle(&mut bg, &mut color, on);
+        }
+    }
+}
+
+fn on_nav_action(
+    ev: On<bevy::ui_widgets::Activate>,
+    actions: Query<&UiAction>,
+    state: Res<State<AppState>>,
+    mut next: ResMut<NextState<AppState>>,
+    mut exit: MessageWriter<AppExit>,
+) {
+    match actions.get(ev.entity) {
+        Ok(UiAction::Goto(s)) if *s != **state => next.set(*s),
+        Ok(UiAction::Quit) => {
+            exit.write(AppExit::Success);
+        }
+        _ => {}
+    }
+}
+
+/// The layout is designed for 1600×980; smaller windows scale the whole UI down so
+/// nothing ends up off-screen.
+fn fit_to_window(windows: Query<&Window, Changed<Window>>, mut scale: ResMut<UiScale>) {
+    if let Ok(w) = windows.single() {
+        let s = (w.width() / 1600.0).min(w.height() / 980.0).min(1.0);
+        if (scale.0 - s).abs() > 0.001 {
+            scale.0 = s;
+        }
+    }
+}

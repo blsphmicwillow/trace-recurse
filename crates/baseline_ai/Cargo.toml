@@ -1,0 +1,7 @@
+[package]
+name = "baseline_ai"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+game_core = { path = "../game_core" }
