@@ -45,6 +45,7 @@ pub enum GameKind {
     Rps,
     Cipher,
     Equilibrium,
+    Blackjack,
 }
 
 /// AI strength setting shared by every game; each game maps it to its own search limits.

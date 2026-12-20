@@ -34,6 +34,8 @@ sounds!(
     ColumnSelect, DiscFall, DiscLand, ConnectWin,
     // Air hockey
     PaddleHit, WallHit, Whoosh, Goal, CountdownBeep, CountdownGo,
+    // Cards and chips
+    CardDeal, CardFlip, ChipStack,
     // AI identity
     AiSearchStart, AiSearchDone, AiBestCandidate, AiPattern, AiExperiment,
     // Move classifications
@@ -208,6 +210,15 @@ pub fn recipe(s: Sound) -> Vec<Tone> {
 
         PaddleHit => modal(&[(2140.0, 0.05, 0.8), (3510.0, 0.035, 0.5), (5260.0, 0.022, 0.3), (7900.0, 0.012, 0.15)], f(HighPass, 2500.0, 0.8), 0.5, 0.004),
         WallHit => modal(&[(260.0, 0.06, 0.8), (610.0, 0.03, 0.45), (1350.0, 0.015, 0.2)], f(BandPass, 900.0, 1.2), 0.6, 0.008),
+        // A card sliding off the shoe: a bright noise swish ending in a soft paper slap.
+        CardDeal => vec![
+            Tone::new(Noise, 1.0, Adsr::tone(0.012, 0.6, 0.05), 0.3).hold(0.03).filter(BandPass, 5200.0, 1.2),
+            tick(1800.0, 0.02, 0.45).at(0.05),
+            ping(240.0, 0.025, 0.25).at(0.05),
+        ],
+        CardFlip => vec![tick(4200.0, 0.012, 0.5), tick(2400.0, 0.018, 0.4).at(0.03)],
+        // Clay chips settling: a few close plastic clicks.
+        ChipStack => [0.0, 0.035, 0.06, 0.09].iter().enumerate().flat_map(|(i, &at)| shifted(plastic(0.82 + 0.05 * i as f32), at, 0.8 - 0.12 * i as f32)).collect(),
         Whoosh => vec![Tone::new(Noise, 1.0, Adsr::tone(0.06, 0.8, 0.12), 0.35).hold(0.08).filter(BandPass, 900.0, 1.6)],
         Goal => vec![
             ping(85.0, 0.35, 0.8).glide(45.0),
@@ -241,6 +252,7 @@ fn level(s: Sound) -> f32 {
     use Sound::*;
     match s {
         PaddleHit | WallHit | BallClick => 0.5,
+        CardDeal | CardFlip | ChipStack => 0.6,
         DiscLand | Error => 0.55,
         PiecePlace | Castle | Pocket | ClassBlunder => 0.6,
         CueStrike | ClassMistake => 0.7,

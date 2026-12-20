@@ -44,3 +44,6 @@ opt-level = 3
 
 [profile.dev.package.duel]
 opt-level = 3
+
+[profile.dev.package.blackjack]
+opt-level = 3

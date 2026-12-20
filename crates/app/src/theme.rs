@@ -168,6 +168,11 @@ pub fn icon(c: char, size: f32, color: Color) -> impl Bundle {
     )
 }
 
+/// Any string in Noto Sans Symbols 2 (card suits).
+pub fn chess_glyph_str(s: String, size: f32, color: Color) -> impl Bundle {
+    (Text::new(s), TextFont { font: CHESS_FONT.into(), ..TextFont::from_font_size(size) }, TextColor(color), Pickable::IGNORE)
+}
+
 /// Chess piece glyph (Noto Sans Symbols 2).
 pub fn chess_glyph(c: char, size: f32, color: Color) -> impl Bundle {
     (
@@ -295,6 +300,14 @@ pub enum UiAction {
     DuelSubmit,
     /// Rock Paper Scissors: cycle the match length.
     CycleRounds,
+    /// Blackjack: take an action (index into `blackjack::Action::ALL`).
+    Blackjack(u8),
+    /// Blackjack: deal the next hand.
+    Deal,
+    /// Blackjack: cycle the bet.
+    CycleBet,
+    /// Blackjack: toggle the AI competitor seat.
+    ToggleVersus,
     /// Chess promotion choice (index into `chess::Kind`: 1 knight .. 4 queen).
     Promote(u8),
     Inspect(usize),
@@ -471,6 +484,7 @@ pub const NAV: &[(AppState, char, &str)] = &[
     (AppState::Rps, icons::RPS, "Rock Paper Scissors"),
     (AppState::Cipher, icons::CIPHER, "Cipher"),
     (AppState::Equilibrium, icons::EQUILIBRIUM, "Equilibrium"),
+    (AppState::Blackjack, icons::CARDS, "Blackjack"),
 ];
 
 /// Bottom dock of round buttons: white = current screen.

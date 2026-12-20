@@ -9,6 +9,7 @@ mod connect_four_screen;
 mod diagnostics;
 mod history_ui;
 mod pixel_face;
+mod blackjack_screen;
 mod checkers_screen;
 mod duel_screen;
 mod go_screen;
@@ -41,6 +42,7 @@ pub enum AppState {
     Rps,
     Cipher,
     Equilibrium,
+    Blackjack,
 }
 
 fn main() {
@@ -81,6 +83,7 @@ fn main() {
         (Some(_), Ok("rps")) => AppState::Rps,
         (Some(_), Ok("cipher")) => AppState::Cipher,
         (Some(_), Ok("equilibrium")) => AppState::Equilibrium,
+        (Some(_), Ok("blackjack")) => AppState::Blackjack,
         (Some(_), _) => AppState::ConnectFour,
     })
     // Fonts must exist before the first screen spawns (initial OnEnter runs before Startup).
@@ -102,7 +105,7 @@ fn main() {
     .add_systems(Update, (button_hover, wheel_scroll, fit_to_window))
     .add_observer(on_nav_action)
     .add_plugins((connect_four_screen::ConnectFourPlugin, chess_screen::ChessPlugin, air_hockey_screen::AirHockeyPlugin, billiards_screen::BilliardsPlugin, reversi_screen::ReversiPlugin, gomoku_screen::GomokuPlugin, checkers_screen::CheckersPlugin, go_screen::GoPlugin))
-    .add_plugins((duel_screen::DuelPlugin::<duel::rps::Rps>::default(), duel_screen::DuelPlugin::<duel::cipher::Cipher>::default(), duel_screen::DuelPlugin::<duel::equilibrium::Equilibrium>::default()));
+    .add_plugins((duel_screen::DuelPlugin::<duel::rps::Rps>::default(), duel_screen::DuelPlugin::<duel::cipher::Cipher>::default(), duel_screen::DuelPlugin::<duel::equilibrium::Equilibrium>::default(), blackjack_screen::BlackjackPlugin));
     if let Some(dir) = self_test {
         app.insert_resource(turn_screen::SelfTest::new(dir));
         app.add_systems(Update, home_self_test.run_if(in_state(AppState::Menu)));
@@ -154,6 +157,7 @@ const GAME_INFO: &[(AppState, &str, &str)] = &[
     (AppState::Rps, "Markov and reaction models predict you; the AI commits by hash before you choose.", "Prediction  /  Markov"),
     (AppState::Cipher, "Original. Pick a symbol and guess the AI's. Entropy analysis shows how readable you are.", "Prediction  /  entropy"),
     (AppState::Equilibrium, "Original. Split energy between attack, defence and investment against a game-theoretic AI.", "Game theory  /  mixed"),
+    (AppState::Blackjack, "Exact expected values by dynamic programming, checked by Monte Carlo. Play the dealer or race the AI.", "DP  /  Monte Carlo"),
 ];
 
 #[derive(Component)]

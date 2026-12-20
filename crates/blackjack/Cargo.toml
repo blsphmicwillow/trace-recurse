@@ -1,0 +1,5 @@
+[package]
+name = "blackjack"
+version.workspace = true
+edition.workspace = true
+

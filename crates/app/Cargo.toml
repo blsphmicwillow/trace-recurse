@@ -15,6 +15,7 @@ gomoku = { path = "../gomoku" }
 checkers = { path = "../checkers" }
 go = { path = "../go" }
 duel = { path = "../duel" }
+blackjack = { path = "../blackjack" }
 baseline_ai = { path = "../baseline_ai" }
 connect_four = { path = "../connect_four" }
 ureq = "3.6"

@@ -261,6 +261,7 @@ dependencies = [
  "baseline_ai",
  "bevy",
  "billiards",
+ "blackjack",
  "checkers",
  "chess",
  "connect_four",
@@ -2065,6 +2066,10 @@ dependencies = [
  "tap",
  "wyz",
 ]
+
+[[package]]
+name = "blackjack"
+version = "0.1.0"
 
 [[package]]
 name = "blake3"
