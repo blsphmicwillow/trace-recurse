@@ -38,6 +38,7 @@ pub enum GameKind {
     Chess,
     AirHockey,
     Billiards,
+    Reversi,
 }
 
 /// AI strength setting shared by every game; each game maps it to its own search limits.

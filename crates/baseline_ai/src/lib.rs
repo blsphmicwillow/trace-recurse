@@ -22,6 +22,11 @@ pub trait SearchGame: Clone + Send + 'static {
     fn after(&self, m: Self::Move) -> Self;
     /// `Some(true)` = side to move has lost, `Some(false)` = draw, `None` = game continues.
     fn terminal(&self) -> Option<bool>;
+    /// Finished-game result for the side to move: negative loss, 0 draw, positive win.
+    /// Override for games where the side to move can be the winner (Reversi).
+    fn terminal_value(&self) -> Option<i32> {
+        self.terminal().map(|lost| if lost { -1 } else { 0 })
+    }
     /// Heuristic score for the side to move.
     fn evaluate(&self) -> i32;
     /// Leaf score given the current search window; games with a quiescence search use the
@@ -262,10 +267,8 @@ impl<G: SearchGame> Searcher<G> {
         if self.aborted {
             return 0;
         }
-        match pos.terminal() {
-            Some(true) => return -(WIN - ply),
-            Some(false) => return 0,
-            None => {}
+        if let Some(v) = pos.terminal_value() {
+            return v.signum() * (WIN - ply);
         }
         if depth == 0 {
             return pos.evaluate_in_window(alpha, beta);

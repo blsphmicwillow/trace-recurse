@@ -113,6 +113,8 @@ pub fn rebuild(
         .spawn((
             Node {
                 height: px(GRAPH_H),
+                min_width: px(0),
+                flex_shrink: 0.0,
                 align_items: AlignItems::End,
                 column_gap: px(2),
                 padding: UiRect::horizontal(px(4)),
@@ -149,7 +151,11 @@ pub fn rebuild(
             Hovered::default(),
             UiAction::Inspect(i),
             Node {
-                width: px(14),
+                // Bars share the width (max 14 px) so long games never widen the panel.
+                flex_grow: 1.0,
+                flex_basis: px(0),
+                min_width: px(1),
+                max_width: px(14),
                 height: px(h),
                 border_radius: BorderRadius::top(px(3)),
                 ..default()

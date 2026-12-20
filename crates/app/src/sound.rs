@@ -92,7 +92,7 @@ fn hover_sounds(sfx: Res<Sfx>, q: Query<(&Hovered, Option<&UiAction>), Changed<H
         match action {
             Some(UiAction::DropColumn(_)) => sfx.play(Sound::ColumnSelect),
             // Board squares would tick constantly while the mouse crosses the board.
-            Some(UiAction::Square(_)) => {}
+            Some(UiAction::Square(_) | UiAction::Cell(_)) => {}
             _ => sfx.play(Sound::UiHover),
         }
     }
@@ -108,7 +108,7 @@ fn press_sounds(ev: On<Activate>, sfx: Res<Sfx>, q: Query<(&UiAction, Has<Toggle
         _ if is_toggle => pending.0 = Some((ev.entity, 0)),
         UiAction::Goto(_) => sfx.play(Sound::Navigate),
         // Board input has its own sounds in each game screen.
-        UiAction::DropColumn(_) | UiAction::Square(_) | UiAction::Promote(_) => {}
+        UiAction::DropColumn(_) | UiAction::Square(_) | UiAction::Cell(_) | UiAction::Promote(_) => {}
         _ => sfx.play(Sound::UiClick),
     }
 }

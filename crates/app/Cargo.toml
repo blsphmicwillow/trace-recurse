@@ -10,6 +10,7 @@ chess = { path = "../chess" }
 air_hockey = { path = "../air_hockey" }
 audio = { path = "../audio" }
 billiards = { path = "../billiards" }
+reversi = { path = "../reversi" }
 baseline_ai = { path = "../baseline_ai" }
 connect_four = { path = "../connect_four" }
 ureq = "3.6"

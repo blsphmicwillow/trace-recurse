@@ -53,6 +53,18 @@ pub mod icons {
     pub const CHESS: char = '\u{F0858}';
     pub const BILLIARDS: char = '\u{F0B61}';
     pub const PUCK: char = '\u{F0879}';
+    pub const REVERSI: char = '\u{F1395}';
+    pub const CARDS: char = '\u{F0638}';
+    pub const SHIP: char = '\u{F0833}';
+    pub const GO: char = '\u{F0E95}';
+    pub const POKER: char = '\u{F0830}';
+    pub const GOMOKU: char = '\u{F15FC}';
+    pub const CHECKERS: char = '\u{F0139}';
+    pub const DARTS: char = '\u{F08C9}';
+    pub const CURLING: char = '\u{F0863}';
+    pub const RPS: char = '\u{F0A6B}';
+    pub const CIPHER: char = '\u{F0306}';
+    pub const EQUILIBRIUM: char = '\u{F05D1}';
     pub const PREV: char = '\u{F0141}';
     pub const NEXT: char = '\u{F0142}';
     pub const FIRST: char = '\u{F0600}';
@@ -269,6 +281,8 @@ pub enum UiAction {
     DropColumn(u8),
     /// Chess board square clicked.
     Square(u8),
+    /// Cell of a generic grid board (Reversi, Gomoku, Go, Checkers), row-major index.
+    Cell(u16),
     /// Chess promotion choice (index into `chess::Kind`: 1 knight .. 4 queen).
     Promote(u8),
     Inspect(usize),
@@ -438,6 +452,7 @@ pub const NAV: &[(AppState, char, &str)] = &[
     (AppState::Chess, icons::CHESS, "Chess"),
     (AppState::AirHockey, icons::PUCK, "Air hockey"),
     (AppState::Billiards, icons::BILLIARDS, "Billiards"),
+    (AppState::Reversi, icons::REVERSI, "Reversi"),
 ];
 
 /// Bottom dock of round buttons: white = current screen.

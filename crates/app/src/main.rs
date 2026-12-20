@@ -9,6 +9,7 @@ mod connect_four_screen;
 mod diagnostics;
 mod history_ui;
 mod pixel_face;
+mod reversi_screen;
 mod sound;
 mod update;
 mod theme;
@@ -28,6 +29,7 @@ pub enum AppState {
     Chess,
     AirHockey,
     Billiards,
+    Reversi,
 }
 
 fn main() {
@@ -61,6 +63,7 @@ fn main() {
         (Some(_), Ok("air-hockey")) => AppState::AirHockey,
         (Some(_), Ok("billiards")) => AppState::Billiards,
         (Some(_), Ok("menu")) => AppState::Menu,
+        (Some(_), Ok("reversi")) => AppState::Reversi,
         (Some(_), _) => AppState::ConnectFour,
     })
     // Fonts must exist before the first screen spawns (initial OnEnter runs before Startup).
@@ -75,9 +78,10 @@ fn main() {
     .add_systems(OnEnter(AppState::Menu), anim::spawn_screen_fade)
     .add_systems(OnEnter(AppState::ConnectFour), anim::spawn_screen_fade)
     .add_systems(OnEnter(AppState::Chess), anim::spawn_screen_fade)
+    .add_systems(OnEnter(AppState::Reversi), anim::spawn_screen_fade)
     .add_systems(Update, (button_hover, wheel_scroll, fit_to_window))
     .add_observer(on_nav_action)
-    .add_plugins((connect_four_screen::ConnectFourPlugin, chess_screen::ChessPlugin, air_hockey_screen::AirHockeyPlugin, billiards_screen::BilliardsPlugin));
+    .add_plugins((connect_four_screen::ConnectFourPlugin, chess_screen::ChessPlugin, air_hockey_screen::AirHockeyPlugin, billiards_screen::BilliardsPlugin, reversi_screen::ReversiPlugin));
     if let Some(dir) = self_test {
         app.insert_resource(turn_screen::SelfTest::new(dir));
         app.add_systems(Update, home_self_test.run_if(in_state(AppState::Menu)));
@@ -122,6 +126,7 @@ const GAME_INFO: &[(AppState, &str, &str)] = &[
     (AppState::ConnectFour, "Searches up to the whole 42-ply game tree on Expert. Watch threats being found live.", "Search  /  up to 42 ply"),
     (AppState::AirHockey, "240 Hz physics against an AI limited by reaction time, top speed and aim error.", "Real time  /  240 Hz"),
     (AppState::Billiards, "8-ball. The AI plays out every candidate shot with its own aim error before it shoots.", "Simulation  /  8-ball"),
+    (AppState::Reversi, "Alpha-beta with a transposition table, weighing mobility, corners and stable discs.", "Search  /  exact endgame"),
 ];
 
 #[derive(Component)]
@@ -145,7 +150,7 @@ fn spawn_home(mut commands: Commands) {
     commands.spawn((
         Node { column_gap: px(10), align_items: AlignItems::Center, ..default() },
         ChildOf(hero),
-        children![red_dot(), mono("Four games. Live search, simulation and analysis.", 12.0, INK)],
+        children![red_dot(), mono(format!("{} games. Live search, simulation and analysis.", GAME_INFO.len()), 12.0, INK)],
     ));
     // Same toggle style as the game screens: on the grey background, ink captions.
     commands.spawn((
@@ -173,14 +178,19 @@ fn spawn_home(mut commands: Commands) {
         .spawn((
             Node {
                 display: Display::Grid,
-                grid_template_columns: RepeatedGridTrack::flex(2, 1.0),
-                grid_template_rows: RepeatedGridTrack::flex(2, 1.0),
+                grid_template_columns: RepeatedGridTrack::flex(3, 1.0),
+                grid_auto_rows: vec![GridTrack::px(268.0)],
                 row_gap: px(16),
                 column_gap: px(16),
-                width: px(760),
+                width: px(900),
                 flex_shrink: 0.0,
+                overflow: Overflow::scroll_y(),
+                align_content: AlignContent::Start,
                 ..default()
             },
+            ScrollPosition::default(),
+            ScrollArea,
+            Hovered::default(),
             ChildOf(row),
         ))
         .id();
@@ -194,8 +204,8 @@ fn spawn_home(mut commands: Commands) {
             Node {
                 flex_direction: FlexDirection::Column,
                 justify_content: JustifyContent::SpaceBetween,
-                padding: UiRect::all(px(26)),
-                border_radius: BorderRadius::all(px(26)),
+                padding: UiRect::all(px(20)),
+                border_radius: BorderRadius::all(px(24)),
                 min_height: px(0),
                 ..default()
             },
@@ -205,14 +215,14 @@ fn spawn_home(mut commands: Commands) {
                 (
                     Node { justify_content: JustifyContent::SpaceBetween, align_items: AlignItems::Center, ..default() },
                     Pickable::IGNORE,
-                    children![icon(glyph, 40.0, TEXT), mono(format!("0{}", i + 1), 12.0, FAINT)],
+                    children![icon(glyph, 32.0, TEXT), mono(format!("{:02}", i + 1), 12.0, FAINT)],
                 ),
                 (
                     Node { flex_direction: FlexDirection::Column, row_gap: px(10), ..default() },
                     Pickable::IGNORE,
                     children![
-                        strong(name, 30.0, TEXT),
-                        text(about, 14.0, MUTED),
+                        strong(name, 24.0, TEXT),
+                        text(about, 13.0, MUTED),
                     ],
                 ),
                 (
