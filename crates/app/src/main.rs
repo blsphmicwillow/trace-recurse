@@ -9,6 +9,7 @@ mod connect_four_screen;
 mod diagnostics;
 mod history_ui;
 mod pixel_face;
+mod gomoku_screen;
 mod reversi_screen;
 mod sound;
 mod update;
@@ -30,6 +31,7 @@ pub enum AppState {
     AirHockey,
     Billiards,
     Reversi,
+    Gomoku,
 }
 
 fn main() {
@@ -64,6 +66,7 @@ fn main() {
         (Some(_), Ok("billiards")) => AppState::Billiards,
         (Some(_), Ok("menu")) => AppState::Menu,
         (Some(_), Ok("reversi")) => AppState::Reversi,
+        (Some(_), Ok("gomoku")) => AppState::Gomoku,
         (Some(_), _) => AppState::ConnectFour,
     })
     // Fonts must exist before the first screen spawns (initial OnEnter runs before Startup).
@@ -79,9 +82,10 @@ fn main() {
     .add_systems(OnEnter(AppState::ConnectFour), anim::spawn_screen_fade)
     .add_systems(OnEnter(AppState::Chess), anim::spawn_screen_fade)
     .add_systems(OnEnter(AppState::Reversi), anim::spawn_screen_fade)
+    .add_systems(OnEnter(AppState::Gomoku), anim::spawn_screen_fade)
     .add_systems(Update, (button_hover, wheel_scroll, fit_to_window))
     .add_observer(on_nav_action)
-    .add_plugins((connect_four_screen::ConnectFourPlugin, chess_screen::ChessPlugin, air_hockey_screen::AirHockeyPlugin, billiards_screen::BilliardsPlugin, reversi_screen::ReversiPlugin));
+    .add_plugins((connect_four_screen::ConnectFourPlugin, chess_screen::ChessPlugin, air_hockey_screen::AirHockeyPlugin, billiards_screen::BilliardsPlugin, reversi_screen::ReversiPlugin, gomoku_screen::GomokuPlugin));
     if let Some(dir) = self_test {
         app.insert_resource(turn_screen::SelfTest::new(dir));
         app.add_systems(Update, home_self_test.run_if(in_state(AppState::Menu)));
@@ -127,6 +131,7 @@ const GAME_INFO: &[(AppState, &str, &str)] = &[
     (AppState::AirHockey, "240 Hz physics against an AI limited by reaction time, top speed and aim error.", "Real time  /  240 Hz"),
     (AppState::Billiards, "8-ball. The AI plays out every candidate shot with its own aim error before it shoots.", "Simulation  /  8-ball"),
     (AppState::Reversi, "Alpha-beta with a transposition table, weighing mobility, corners and stable discs.", "Search  /  exact endgame"),
+    (AppState::Gomoku, "Threat-space pruning with alpha-beta: fours are answered first, threes weighed in every line.", "Search  /  threat space"),
 ];
 
 #[derive(Component)]
