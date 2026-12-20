@@ -1137,7 +1137,7 @@ fn metric_row(commands: &mut Commands, parent: Entity, s: &MetricSnapshot) {
         Unit::Percent => format!("{v:.0}%"),
         Unit::Millis => format!("{:.1}s", v / 1000.0),
     };
-    let opt = |v: Option<f32>| v.map_or("—".into(), fmt);
+    let opt = |v: Option<f32>| v.map_or("-".into(), fmt);
     let se = s
         .std_error
         .map_or(String::new(), |e| format!(" ±{}", fmt(e)));
