@@ -471,6 +471,10 @@ fn simulate(mut air: ResMut<Air>, time: Res<Time>, settings: Res<Settings>, air_
         }
         a.version += 1;
         if let Some(report) = a.tracker.on_events(&a.events, &a.table, [HUMAN_MAX_SPEED, a.brain.params.max_speed]) {
+            crate::profile::observe("Air hockey", "goals_scored", if report.scorer == 0 { 100.0 } else { 0.0 });
+            if report.scorer == 0 {
+                crate::profile::observe("Air hockey", "shot_speed", report.speed);
+            }
             if report.scorer == 1
                 && settings.taunts
                 && let Some(needed) = report.needed_speed.filter(|&n| n > HUMAN_MAX_SPEED && !report.own_goal)

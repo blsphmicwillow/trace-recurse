@@ -656,6 +656,11 @@ fn receive(mut pool: ResMut<Pool>, worker: Res<Worker>, sfx: Res<crate::sound::S
                 let p = &mut *pool;
                 if let Some(rec) = p.shots.get_mut(shot) {
                     p.stats[rec.shooter].record(&rec.result, &report);
+                    if rec.shooter == 0 {
+                        crate::profile::observe("Billiards", "accuracy", 100.0 * (1.0 - (report.best_value - report.value).clamp(0.0, 1.0)));
+                        crate::profile::observe("Billiards", "pot_success", 100.0 * report.success);
+                        crate::profile::observe("Billiards", "fouls", if rec.result.fouls.is_empty() { 0.0 } else { 100.0 });
+                    }
                     if sfx.ratings {
                         sfx.send(audio::Play::new(crate::sound::class_sound(report.class)).after(0.1));
                     }

@@ -310,7 +310,19 @@ pub struct SessionStats<G> {
 
 impl<G: TurnGame> Default for SessionStats<G> {
     fn default() -> Self {
-        Self { human: PlayerStats::new(G::FEATURES), ai: PlayerStats::new(G::FEATURES), matches: 0, _game: PhantomData }
+        // The human's earlier matches come from the saved profile, so stats persist across launches.
+        let mut human = PlayerStats::new(G::FEATURES);
+        let seed = |m: &mut Metric, key: &str| {
+            let a = crate::profile::agg(G::TITLE, key);
+            m.history_sum = a.sum;
+            m.history_n = a.n;
+        };
+        seed(&mut human.accuracy, "accuracy");
+        seed(&mut human.decision, "decision_ms");
+        for (f, m) in &mut human.features {
+            seed(m, f);
+        }
+        Self { human, ai: PlayerStats::new(G::FEATURES), matches: 0, _game: PhantomData }
     }
 }
 
@@ -731,6 +743,13 @@ fn receive_worker<G: TurnGame>(
                     &mut stats.ai
                 };
                 player.record(&a, &obs, G::MISTAKE_PREFIXES);
+                if m.records[index].by_human {
+                    crate::profile::observe(G::TITLE, "accuracy", 100.0 * (1.0 - a.loss));
+                    crate::profile::observe(G::TITLE, "decision_ms", a.decision_time_ms as f32);
+                    for o in obs.iter().filter(|o| G::FEATURES.iter().any(|(f, _)| *f == o.feature)) {
+                        crate::profile::observe(G::TITLE, &o.feature, o.value * 100.0);
+                    }
+                }
                 m.records[index].analysis = Some(a);
                 m.version += 1;
             }

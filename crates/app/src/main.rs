@@ -11,6 +11,7 @@ mod history_ui;
 mod pixel_face;
 mod checkers_screen;
 mod gomoku_screen;
+mod profile;
 mod reversi_screen;
 mod sound;
 mod update;
@@ -78,7 +79,7 @@ fn main() {
         commands.spawn(Camera2d);
     })
     .add_systems(OnEnter(AppState::Menu), spawn_home)
-    .add_plugins((anim::AnimPlugin, diagnostics::DiagnosticsPlugin, sound::SoundPlugin, update::UpdatePlugin))
+    .add_plugins((anim::AnimPlugin, diagnostics::DiagnosticsPlugin, sound::SoundPlugin, update::UpdatePlugin, profile::ProfilePlugin))
     .add_systems(Update, (update_home_toggles, home_tile_hover).run_if(in_state(AppState::Menu)))
     .add_observer(on_settings_action)
     .add_systems(OnEnter(AppState::Menu), anim::spawn_screen_fade)
@@ -162,6 +163,20 @@ fn spawn_home(mut commands: Commands) {
         ChildOf(hero),
         children![red_dot(), mono(format!("{} games. Live search, simulation and analysis.", GAME_INFO.len()), 12.0, INK)],
     ));
+    // Saved cross-game profile: accuracy per game, with sample size so small n reads as uncertain.
+    let prof = commands.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(6), ..default() }, ChildOf(left))).id();
+    commands.spawn((mono(spaced("Your profile"), 12.0, INK), ChildOf(prof)));
+    let rows = profile::summary();
+    if rows.is_empty() {
+        commands.spawn((mono("No saved moves yet. Every analysed move is recorded here.", 11.0, INK), ChildOf(prof)));
+    }
+    for (game, a) in rows.iter().take(6) {
+        let low = if a.n < game_core::stats::MIN_OBSERVATIONS { "  low data" } else { "" };
+        commands.spawn((
+            mono(format!("{game:<14} {:>4.0}% accuracy   n={}{low}", a.mean().unwrap_or(0.0), a.n), 11.0, INK),
+            ChildOf(prof),
+        ));
+    }
     // Same toggle style as the game screens: on the grey background, ink captions.
     commands.spawn((
         Node { flex_direction: FlexDirection::Column, row_gap: px(12), ..default() },
