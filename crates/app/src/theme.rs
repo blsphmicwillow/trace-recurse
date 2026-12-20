@@ -287,6 +287,14 @@ pub enum UiAction {
     Pass,
     /// Go: cycle the board size (starts a new game).
     CycleGoSize,
+    /// Simultaneous games: pick option `1` in input group `0`.
+    DuelPick(u8, u8),
+    /// Simultaneous games: change slot `0` by `1` (energy allocation).
+    DuelAdjust(u8, i8),
+    /// Simultaneous games: lock in the drafted choice.
+    DuelSubmit,
+    /// Rock Paper Scissors: cycle the match length.
+    CycleRounds,
     /// Chess promotion choice (index into `chess::Kind`: 1 knight .. 4 queen).
     Promote(u8),
     Inspect(usize),
@@ -460,6 +468,9 @@ pub const NAV: &[(AppState, char, &str)] = &[
     (AppState::Gomoku, icons::GOMOKU, "Gomoku"),
     (AppState::Checkers, icons::CHECKERS, "Checkers"),
     (AppState::Go, icons::GO, "Go"),
+    (AppState::Rps, icons::RPS, "Rock Paper Scissors"),
+    (AppState::Cipher, icons::CIPHER, "Cipher"),
+    (AppState::Equilibrium, icons::EQUILIBRIUM, "Equilibrium"),
 ];
 
 /// Bottom dock of round buttons: white = current screen.

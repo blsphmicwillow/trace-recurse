@@ -42,6 +42,9 @@ pub enum GameKind {
     Gomoku,
     Checkers,
     Go,
+    Rps,
+    Cipher,
+    Equilibrium,
 }
 
 /// AI strength setting shared by every game; each game maps it to its own search limits.

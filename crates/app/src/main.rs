@@ -10,6 +10,7 @@ mod diagnostics;
 mod history_ui;
 mod pixel_face;
 mod checkers_screen;
+mod duel_screen;
 mod go_screen;
 mod gomoku_screen;
 mod profile;
@@ -37,6 +38,9 @@ pub enum AppState {
     Gomoku,
     Checkers,
     Go,
+    Rps,
+    Cipher,
+    Equilibrium,
 }
 
 fn main() {
@@ -74,6 +78,9 @@ fn main() {
         (Some(_), Ok("gomoku")) => AppState::Gomoku,
         (Some(_), Ok("checkers")) => AppState::Checkers,
         (Some(_), Ok("go")) => AppState::Go,
+        (Some(_), Ok("rps")) => AppState::Rps,
+        (Some(_), Ok("cipher")) => AppState::Cipher,
+        (Some(_), Ok("equilibrium")) => AppState::Equilibrium,
         (Some(_), _) => AppState::ConnectFour,
     })
     // Fonts must exist before the first screen spawns (initial OnEnter runs before Startup).
@@ -94,7 +101,8 @@ fn main() {
     .add_systems(OnEnter(AppState::Go), anim::spawn_screen_fade)
     .add_systems(Update, (button_hover, wheel_scroll, fit_to_window))
     .add_observer(on_nav_action)
-    .add_plugins((connect_four_screen::ConnectFourPlugin, chess_screen::ChessPlugin, air_hockey_screen::AirHockeyPlugin, billiards_screen::BilliardsPlugin, reversi_screen::ReversiPlugin, gomoku_screen::GomokuPlugin, checkers_screen::CheckersPlugin, go_screen::GoPlugin));
+    .add_plugins((connect_four_screen::ConnectFourPlugin, chess_screen::ChessPlugin, air_hockey_screen::AirHockeyPlugin, billiards_screen::BilliardsPlugin, reversi_screen::ReversiPlugin, gomoku_screen::GomokuPlugin, checkers_screen::CheckersPlugin, go_screen::GoPlugin))
+    .add_plugins((duel_screen::DuelPlugin::<duel::rps::Rps>::default(), duel_screen::DuelPlugin::<duel::cipher::Cipher>::default(), duel_screen::DuelPlugin::<duel::equilibrium::Equilibrium>::default()));
     if let Some(dir) = self_test {
         app.insert_resource(turn_screen::SelfTest::new(dir));
         app.add_systems(Update, home_self_test.run_if(in_state(AppState::Menu)));
@@ -143,6 +151,9 @@ const GAME_INFO: &[(AppState, &str, &str)] = &[
     (AppState::Gomoku, "Threat-space pruning with alpha-beta: fours are answered first, threes weighed in every line.", "Search  /  threat space"),
     (AppState::Checkers, "American rules with forced captures and multi-jumps. Alpha-beta weighs material, kings and tempo.", "Search  /  depth 2-40"),
     (AppState::Go, "Monte Carlo tree search with live playout counts and win rates shown with their error bars.", "MCTS  /  9x9 to 19x19"),
+    (AppState::Rps, "Markov and reaction models predict you; the AI commits by hash before you choose.", "Prediction  /  Markov"),
+    (AppState::Cipher, "Original. Pick a symbol and guess the AI's. Entropy analysis shows how readable you are.", "Prediction  /  entropy"),
+    (AppState::Equilibrium, "Original. Split energy between attack, defence and investment against a game-theoretic AI.", "Game theory  /  mixed"),
 ];
 
 #[derive(Component)]

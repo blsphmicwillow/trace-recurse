@@ -42,26 +42,5 @@ opt-level = 3
 [profile.dev.package.go]
 opt-level = 3
 
-[profile.dev.package.blackjack]
-opt-level = 3
-
-[profile.dev.package.poker]
-opt-level = 3
-
-[profile.dev.package.battleship]
-opt-level = 3
-
-[profile.dev.package.darts]
-opt-level = 3
-
-[profile.dev.package.curling]
-opt-level = 3
-
-[profile.dev.package.rps]
-opt-level = 3
-
-[profile.dev.package.cipher]
-opt-level = 3
-
-[profile.dev.package.equilibrium]
+[profile.dev.package.duel]
 opt-level = 3
