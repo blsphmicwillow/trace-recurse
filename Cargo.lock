@@ -124,7 +124,7 @@ dependencies = [
 
 [[package]]
 name = "air_hockey"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "game_core",
 ]
@@ -254,7 +254,7 @@ dependencies = [
 
 [[package]]
 name = "app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "air_hockey",
  "audio",
@@ -450,7 +450,7 @@ dependencies = [
 
 [[package]]
 name = "audio"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cpal 0.18.2",
 ]
@@ -492,14 +492,14 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
 name = "baseline_ai"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "game_core",
 ]
 
 [[package]]
 name = "battleship"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "bevy"
@@ -2004,7 +2004,7 @@ dependencies = [
 
 [[package]]
 name = "billiards"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "air_hockey",
  "game_core",
@@ -2074,7 +2074,7 @@ dependencies = [
 
 [[package]]
 name = "blackjack"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "blake3"
@@ -2266,7 +2266,7 @@ dependencies = [
 
 [[package]]
 name = "checkers"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "baseline_ai",
  "game_core",
@@ -2274,7 +2274,7 @@ dependencies = [
 
 [[package]]
 name = "chess"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "baseline_ai",
  "game_core",
@@ -2337,7 +2337,7 @@ dependencies = [
 
 [[package]]
 name = "connect_four"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "baseline_ai",
  "game_core",
@@ -2725,7 +2725,7 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
 name = "duel"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "game_core",
 ]
@@ -3019,7 +3019,7 @@ dependencies = [
 
 [[package]]
 name = "game_core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
 ]
@@ -3157,7 +3157,7 @@ dependencies = [
 
 [[package]]
 name = "go"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "baseline_ai",
  "game_core",
@@ -3165,7 +3165,7 @@ dependencies = [
 
 [[package]]
 name = "gomoku"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "baseline_ai",
  "game_core",
@@ -4946,7 +4946,7 @@ checksum = "19b30a45b0cd0bcca8037f3d0dc3421eaf95327a17cad11964fb8179b4fc4832"
 
 [[package]]
 name = "reversi"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "baseline_ai",
  "game_core",
