@@ -47,6 +47,11 @@ pub trait TurnGame: SearchGame + Sync {
     fn short_label(before: &Self, m: Self::Move) -> String {
         before.move_label(m)
     }
+    /// The AI's move search. Alpha-beta by default; games with their own engine (Go's Monte
+    /// Carlo tree search) override it.
+    fn ai_search(board: &Self, limits: Limits, stop: &AtomicBool, on_progress: &mut dyn FnMut(&SearchProgress)) -> Option<baseline_ai::SearchOutcome<Self::Move>> {
+        Searcher::<Self>::new(19).search(board, limits, stop, Self::WIN_SCALE, on_progress)
+    }
     /// Optional rating line for the human from per-move centipawn losses.
     fn rating(_cpl: &[f32]) -> Option<String> {
         None
@@ -337,7 +342,7 @@ fn reset_match<G: TurnGame>(mut m: ResMut<Match<G>>, settings: Res<Settings>, mu
     reset(&mut m, &settings, &mut stats);
 }
 
-fn reset<G: TurnGame>(m: &mut Match<G>, settings: &Settings, stats: &mut SessionStats<G>) {
+pub fn reset<G: TurnGame>(m: &mut Match<G>, settings: &Settings, stats: &mut SessionStats<G>) {
     m.stop.store(true, Ordering::Relaxed); // let any running search end quickly
     if !m.records.is_empty() {
         stats.human.end_match();
@@ -788,10 +793,9 @@ fn drive_turns<G: TurnGame>(
             let limits = G::limits(settings.difficulty);
             std::thread::spawn(move || {
                 let _task = crate::diagnostics::TaskGuard::new();
-                let mut searcher = Searcher::<G>::new(19);
                 let progress_tx = tx.clone();
                 let mut last_sent = Instant::now();
-                let out = searcher.search(&board, limits, &stop, G::WIN_SCALE, |p| {
+                let out = G::ai_search(&board, limits, &stop, &mut |p: &SearchProgress| {
                     // At most ~30 updates/s, but never skip a completed depth.
                     let depth_done = p.candidates_evaluated == p.candidates_total || p.finished;
                     if depth_done || last_sent.elapsed().as_millis() >= 33 {

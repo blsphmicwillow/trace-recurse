@@ -13,6 +13,7 @@ billiards = { path = "../billiards" }
 reversi = { path = "../reversi" }
 gomoku = { path = "../gomoku" }
 checkers = { path = "../checkers" }
+go = { path = "../go" }
 baseline_ai = { path = "../baseline_ai" }
 connect_four = { path = "../connect_four" }
 ureq = "3.6"

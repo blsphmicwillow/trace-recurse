@@ -108,7 +108,7 @@ fn press_sounds(ev: On<Activate>, sfx: Res<Sfx>, q: Query<(&UiAction, Has<Toggle
         _ if is_toggle => pending.0 = Some((ev.entity, 0)),
         UiAction::Goto(_) => sfx.play(Sound::Navigate),
         // Board input has its own sounds in each game screen.
-        UiAction::DropColumn(_) | UiAction::Square(_) | UiAction::Cell(_) | UiAction::Promote(_) => {}
+        UiAction::DropColumn(_) | UiAction::Square(_) | UiAction::Cell(_) | UiAction::Promote(_) | UiAction::Pass => {}
         _ => sfx.play(Sound::UiClick),
     }
 }

@@ -283,6 +283,10 @@ pub enum UiAction {
     Square(u8),
     /// Cell of a generic grid board (Reversi, Gomoku, Go, Checkers), row-major index.
     Cell(u16),
+    /// Go: pass the turn.
+    Pass,
+    /// Go: cycle the board size (starts a new game).
+    CycleGoSize,
     /// Chess promotion choice (index into `chess::Kind`: 1 knight .. 4 queen).
     Promote(u8),
     Inspect(usize),
@@ -455,6 +459,7 @@ pub const NAV: &[(AppState, char, &str)] = &[
     (AppState::Reversi, icons::REVERSI, "Reversi"),
     (AppState::Gomoku, icons::GOMOKU, "Gomoku"),
     (AppState::Checkers, icons::CHECKERS, "Checkers"),
+    (AppState::Go, icons::GO, "Go"),
 ];
 
 /// Bottom dock of round buttons: white = current screen.

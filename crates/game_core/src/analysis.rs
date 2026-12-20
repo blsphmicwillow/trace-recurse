@@ -86,6 +86,8 @@ pub enum ConfidenceBasis {
     Calibrated { samples: u32 },
     /// Not enough observations to say anything.
     InsufficientData { samples: u32, needed: u32 },
+    /// Monte Carlo estimate from `samples` random playouts; shown with its 95% Wilson interval.
+    Sampled { samples: u32 },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -115,6 +117,14 @@ impl ConfidenceEstimate {
             }
             ConfidenceBasis::InsufficientData { samples, needed } => {
                 format!("insufficient data ({samples}/{needed})")
+            }
+            ConfidenceBasis::Sampled { samples } => {
+                // Wilson 95% interval: stays honest at 0% and 100% with few samples.
+                let (p, n, z) = (self.value.clamp(0.0, 1.0), samples.max(1) as f32, 1.96f32);
+                let centre = (p + z * z / (2.0 * n)) / (1.0 + z * z / n);
+                let half = z * (p * (1.0 - p) / n + z * z / (4.0 * n * n)).sqrt() / (1.0 + z * z / n);
+                let (lo, hi) = ((centre - half).max(0.0), (centre + half).min(1.0));
+                format!("{:.0}% ({:.0}-{:.0}, n={samples})", p * 100.0, lo * 100.0, hi * 100.0)
             }
         }
     }
@@ -411,5 +421,16 @@ mod tests {
                 .basis,
             ConfidenceBasis::Exact
         );
+    }
+}
+
+#[cfg(test)]
+mod sampled_tests {
+    use super::*;
+
+    #[test]
+    fn sampled_label_has_interval() {
+        let c = ConfidenceEstimate { kind: ConfidenceKind::OutcomeProbability, value: 1.0, basis: ConfidenceBasis::Sampled { samples: 98 } };
+        assert_eq!(c.label(), "100% (96-100, n=98)");
     }
 }

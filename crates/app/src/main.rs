@@ -10,6 +10,7 @@ mod diagnostics;
 mod history_ui;
 mod pixel_face;
 mod checkers_screen;
+mod go_screen;
 mod gomoku_screen;
 mod profile;
 mod reversi_screen;
@@ -35,6 +36,7 @@ pub enum AppState {
     Reversi,
     Gomoku,
     Checkers,
+    Go,
 }
 
 fn main() {
@@ -71,6 +73,7 @@ fn main() {
         (Some(_), Ok("reversi")) => AppState::Reversi,
         (Some(_), Ok("gomoku")) => AppState::Gomoku,
         (Some(_), Ok("checkers")) => AppState::Checkers,
+        (Some(_), Ok("go")) => AppState::Go,
         (Some(_), _) => AppState::ConnectFour,
     })
     // Fonts must exist before the first screen spawns (initial OnEnter runs before Startup).
@@ -88,9 +91,10 @@ fn main() {
     .add_systems(OnEnter(AppState::Reversi), anim::spawn_screen_fade)
     .add_systems(OnEnter(AppState::Gomoku), anim::spawn_screen_fade)
     .add_systems(OnEnter(AppState::Checkers), anim::spawn_screen_fade)
+    .add_systems(OnEnter(AppState::Go), anim::spawn_screen_fade)
     .add_systems(Update, (button_hover, wheel_scroll, fit_to_window))
     .add_observer(on_nav_action)
-    .add_plugins((connect_four_screen::ConnectFourPlugin, chess_screen::ChessPlugin, air_hockey_screen::AirHockeyPlugin, billiards_screen::BilliardsPlugin, reversi_screen::ReversiPlugin, gomoku_screen::GomokuPlugin, checkers_screen::CheckersPlugin));
+    .add_plugins((connect_four_screen::ConnectFourPlugin, chess_screen::ChessPlugin, air_hockey_screen::AirHockeyPlugin, billiards_screen::BilliardsPlugin, reversi_screen::ReversiPlugin, gomoku_screen::GomokuPlugin, checkers_screen::CheckersPlugin, go_screen::GoPlugin));
     if let Some(dir) = self_test {
         app.insert_resource(turn_screen::SelfTest::new(dir));
         app.add_systems(Update, home_self_test.run_if(in_state(AppState::Menu)));
@@ -138,6 +142,7 @@ const GAME_INFO: &[(AppState, &str, &str)] = &[
     (AppState::Reversi, "Alpha-beta with a transposition table, weighing mobility, corners and stable discs.", "Search  /  exact endgame"),
     (AppState::Gomoku, "Threat-space pruning with alpha-beta: fours are answered first, threes weighed in every line.", "Search  /  threat space"),
     (AppState::Checkers, "American rules with forced captures and multi-jumps. Alpha-beta weighs material, kings and tempo.", "Search  /  depth 2-40"),
+    (AppState::Go, "Monte Carlo tree search with live playout counts and win rates shown with their error bars.", "MCTS  /  9x9 to 19x19"),
 ];
 
 #[derive(Component)]
