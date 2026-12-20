@@ -9,6 +9,7 @@ mod connect_four_screen;
 mod diagnostics;
 mod history_ui;
 mod pixel_face;
+mod checkers_screen;
 mod gomoku_screen;
 mod reversi_screen;
 mod sound;
@@ -32,6 +33,7 @@ pub enum AppState {
     Billiards,
     Reversi,
     Gomoku,
+    Checkers,
 }
 
 fn main() {
@@ -67,6 +69,7 @@ fn main() {
         (Some(_), Ok("menu")) => AppState::Menu,
         (Some(_), Ok("reversi")) => AppState::Reversi,
         (Some(_), Ok("gomoku")) => AppState::Gomoku,
+        (Some(_), Ok("checkers")) => AppState::Checkers,
         (Some(_), _) => AppState::ConnectFour,
     })
     // Fonts must exist before the first screen spawns (initial OnEnter runs before Startup).
@@ -83,9 +86,10 @@ fn main() {
     .add_systems(OnEnter(AppState::Chess), anim::spawn_screen_fade)
     .add_systems(OnEnter(AppState::Reversi), anim::spawn_screen_fade)
     .add_systems(OnEnter(AppState::Gomoku), anim::spawn_screen_fade)
+    .add_systems(OnEnter(AppState::Checkers), anim::spawn_screen_fade)
     .add_systems(Update, (button_hover, wheel_scroll, fit_to_window))
     .add_observer(on_nav_action)
-    .add_plugins((connect_four_screen::ConnectFourPlugin, chess_screen::ChessPlugin, air_hockey_screen::AirHockeyPlugin, billiards_screen::BilliardsPlugin, reversi_screen::ReversiPlugin, gomoku_screen::GomokuPlugin));
+    .add_plugins((connect_four_screen::ConnectFourPlugin, chess_screen::ChessPlugin, air_hockey_screen::AirHockeyPlugin, billiards_screen::BilliardsPlugin, reversi_screen::ReversiPlugin, gomoku_screen::GomokuPlugin, checkers_screen::CheckersPlugin));
     if let Some(dir) = self_test {
         app.insert_resource(turn_screen::SelfTest::new(dir));
         app.add_systems(Update, home_self_test.run_if(in_state(AppState::Menu)));
@@ -132,6 +136,7 @@ const GAME_INFO: &[(AppState, &str, &str)] = &[
     (AppState::Billiards, "8-ball. The AI plays out every candidate shot with its own aim error before it shoots.", "Simulation  /  8-ball"),
     (AppState::Reversi, "Alpha-beta with a transposition table, weighing mobility, corners and stable discs.", "Search  /  exact endgame"),
     (AppState::Gomoku, "Threat-space pruning with alpha-beta: fours are answered first, threes weighed in every line.", "Search  /  threat space"),
+    (AppState::Checkers, "American rules with forced captures and multi-jumps. Alpha-beta weighs material, kings and tempo.", "Search  /  depth 2-40"),
 ];
 
 #[derive(Component)]

@@ -454,6 +454,7 @@ pub const NAV: &[(AppState, char, &str)] = &[
     (AppState::Billiards, icons::BILLIARDS, "Billiards"),
     (AppState::Reversi, icons::REVERSI, "Reversi"),
     (AppState::Gomoku, icons::GOMOKU, "Gomoku"),
+    (AppState::Checkers, icons::CHECKERS, "Checkers"),
 ];
 
 /// Bottom dock of round buttons: white = current screen.

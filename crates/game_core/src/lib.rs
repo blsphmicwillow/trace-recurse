@@ -40,6 +40,7 @@ pub enum GameKind {
     Billiards,
     Reversi,
     Gomoku,
+    Checkers,
 }
 
 /// AI strength setting shared by every game; each game maps it to its own search limits.

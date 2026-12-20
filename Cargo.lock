@@ -261,6 +261,7 @@ dependencies = [
  "baseline_ai",
  "bevy",
  "billiards",
+ "checkers",
  "chess",
  "connect_four",
  "game_core",
@@ -2248,6 +2249,14 @@ dependencies = [
  "cfg-if",
  "cpufeatures 0.3.2",
  "rand_core",
+]
+
+[[package]]
+name = "checkers"
+version = "0.1.0"
+dependencies = [
+ "baseline_ai",
+ "game_core",
 ]
 
 [[package]]

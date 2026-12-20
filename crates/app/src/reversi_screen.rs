@@ -206,8 +206,7 @@ fn start_flips(
         sfx.play(Sound::Notify);
         return;
     }
-    let before = rec_before(&m);
-    let flips = before.flips(rec.mv);
+    let flips = rec.before.flips(rec.mv);
     let pan = ((rec.mv % 8) as f32 - 3.5) / 3.5 * 0.45;
     sfx.send(Play::new(Sound::PiecePlace).pan(pan));
     let speed = if motion.reduced { f32::INFINITY } else { motion.speed };
@@ -224,15 +223,6 @@ fn start_flips(
             }
         }
     }
-}
-
-/// Position before the newest move, replayed from the records.
-fn rec_before(m: &Match<Board>) -> Board {
-    let mut b = Board::new();
-    for r in &m.records[..m.records.len() - 1] {
-        b = b.after(r.mv);
-    }
-    b
 }
 
 fn animate_flips(mut commands: Commands, time: Res<Time>, motion: Res<crate::anim::Motion>, mut q: Query<(Entity, &mut Flipping, &mut UiTransform)>) {
