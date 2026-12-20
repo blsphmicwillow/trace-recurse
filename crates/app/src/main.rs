@@ -122,6 +122,8 @@ pub fn screen_root(commands: &mut Commands, state: AppState) -> Entity {
             Node {
                 width: percent(100),
                 height: percent(100),
+                // Without this the root grows to its content and pushes the dock off-screen.
+                min_height: px(0),
                 flex_direction: FlexDirection::Column,
                 padding: UiRect::all(px(28)),
                 row_gap: px(20),
@@ -219,6 +221,16 @@ fn spawn_home(mut commands: Commands) {
     ));
 
     // Right: 2x2 grid of game tiles; the whole tile starts the game.
+    // The scroller is capped at the row's height so the tiles overflow it and scroll.
+    let scroller = commands
+        .spawn((
+            Node { width: px(900), flex_shrink: 0.0, min_height: px(0), max_height: percent(100), overflow: Overflow::scroll_y(), align_self: AlignSelf::FlexStart, ..default() },
+            ScrollPosition::default(),
+            ScrollArea,
+            Hovered::default(),
+            ChildOf(row),
+        ))
+        .id();
     let grid = commands
         .spawn((
             Node {
@@ -227,16 +239,11 @@ fn spawn_home(mut commands: Commands) {
                 grid_auto_rows: vec![GridTrack::px(268.0)],
                 row_gap: px(16),
                 column_gap: px(16),
-                width: px(900),
-                flex_shrink: 0.0,
-                overflow: Overflow::scroll_y(),
+                width: percent(100),
                 align_content: AlignContent::Start,
                 ..default()
             },
-            ScrollPosition::default(),
-            ScrollArea,
-            Hovered::default(),
-            ChildOf(row),
+            ChildOf(scroller),
         ))
         .id();
     for (i, &(state, about, tag)) in GAME_INFO.iter().enumerate() {
@@ -289,13 +296,20 @@ fn spawn_home(mut commands: Commands) {
 }
 
 /// Self-test for the home screen: one screenshot, then exit.
-fn home_self_test(mut commands: Commands, mut t: ResMut<turn_screen::SelfTest>, time: Res<Time>, mut exit: MessageWriter<AppExit>) {
+fn home_self_test(mut commands: Commands, mut t: ResMut<turn_screen::SelfTest>, time: Res<Time>, mut scroll: Query<&mut ScrollPosition, With<ScrollArea>>, mut exit: MessageWriter<AppExit>) {
     use bevy::render::view::screenshot::{Screenshot, save_to_disk};
     t.timer += time.delta_secs();
     if t.step == 0 && t.timer > 1.5 {
         commands.spawn(Screenshot::primary_window()).observe(save_to_disk(t.dir.join("home.png")));
         t.step = 1;
-    } else if t.step == 1 && t.timer > 2.5 {
+    } else if t.step == 1 && t.timer > 2.0 {
+        // Scroll to the bottom; the screenshot shows the last tiles if scrolling works.
+        scroll.iter_mut().for_each(|mut p| p.y = 10_000.0);
+        t.step = 2;
+    } else if t.step == 2 && t.timer > 2.6 {
+        commands.spawn(Screenshot::primary_window()).observe(save_to_disk(t.dir.join("home-scrolled.png")));
+        t.step = 3;
+    } else if t.step == 3 && t.timer > 3.5 {
         exit.write(AppExit::Success);
     }
 }
